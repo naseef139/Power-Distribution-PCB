@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "manriix")(type "KiCad")(uri "${KIPRJMOD}/manriix.kicad_sym")(options "")(descr "Manriix power PCB custom symbols"))
+)

@@ -15,7 +15,8 @@ Rev A draft, 1 December 2026. This guide records what was reviewed, decided and 
 | 2 x programmable AUX outputs, LM51772 (page 10) | Done (draft, first-pass comp) |
 | Load eFuses (page 8) | Done (draft) |
 | Telemetry: USB-I2C bridge, I/O expanders, INA238s, 3.3 V (page 9) | Done (draft) |
-| Footprints, LCSC part numbers | To do |
+| Electrical rule check, footprints, design verification | Done |
+| LCSC part numbers | Next |
 | PCB placement and routing | To do |
 | Fab outputs, JLCPCB order | To do |
 | Bring-up and test plan | To do |
@@ -36,7 +37,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | telemetry.kicad_sch | Page 9 - telemetry and control |
 | manriix-power.kicad_pcb | Board - 4-layer stackup set, no parts yet |
 | manriix-power_schematic.pdf | All schematic pages as a PDF |
-| manriix-power_BOM_draft.csv | Draft bill of materials (430 parts in 145 lines) |
+| manriix-power_BOM_draft.csv | Draft bill of materials (432 parts in 149 lines) |
 | docs/Power-PCB_Design_Guide.pdf, docs/DESIGN_LOG.md | This guide (PDF and Markdown) |
 | ../Buck Converter_KiCad6_backup/ | Untouched copy of the old LM25116 project |
 
@@ -59,6 +60,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | 13 | Calculated and drew AUX1 / AUX2 programmable outputs | Page 10; netlist re-check: 747 pins, 0 mismatches |
 | 14 | Calculated and drew 15 eFuse load outputs | Page 8; netlist re-check: 1197 pins, 0 mismatches |
 | 15 | Drew telemetry and control; fixed an enable-name clash (eFuse switches renamed SW_*) | Page 9; schematic complete: 1469 pins, 0 mismatches, no single-pin nets |
+| 16 | Scripted electrical rule check; built/assigned the missing TI footprints; swapped the 5 V regulator to TPS54560B; verified SOA, LM5145 loop and LM5164 parts | 0 rule violations, every pin has a pad; section 10 |
 
 ## 3. Why the old board was replaced
 
@@ -108,7 +110,7 @@ Worst case input is about 540 W: 23 A from a 25.6 V pack, 29 A from a nearly emp
 | Hot-swap / breaker | LM5069-2 | 9-80 V, adjustable current limit, power limit, UV/OV, auto-retry |
 | Jetson 19 V x2 | LM5177 | 4-switch buck-boost, 3.5-60 V in (85 V abs max): holds 19 V below 20 V pack |
 | 12 V x2 | LM5145 | 75 V sync buck controller, hiccup over-current protection |
-| 5 V | LM76005 | 60 V, 5 A integrated buck (65 V tolerant) |
+| 5 V | TPS54560B | 60 V, 5 A current-mode buck, standard HSOP-8 PowerPAD; built from TI's own 5 V / 5 A example (replaced the LM76005, whose WQFN footprint could not be verified) |
 | Per-load switch | TPS1663 | 4.5-60 V, 0.6-6 A adjustable eFuse, software on/off |
 | Telemetry | INA238 x6 + TCA9535 x3 + MCP2221A | 85 V common mode, high-side sensing; Jetson reads/controls everything over USB-I2C, no board firmware |
 | Always-on 3.3 V | LM5164 | 100 V, 1 A COT buck straight from VBUS |
@@ -163,15 +165,16 @@ Question raised: should every output be adjustable in voltage and current, like 
 | Soft start | 12.5 nF per ms, 68 nF | 5.4 ms |
 | Type-III comp. | f0 2.8 kHz, fc 30 kHz: RC1 23.7k, CC1 10n, CC2 47p, CC3 1.8n, RC2 1.82k | first pass - verify |
 
-**5.1 V rail (page 7)** - LM76005, integrated FETs, internally compensated, 400 kHz default.
+**5.1 V rail (page 7)** - TPS54560B, values from TI's 5 V / 5 A / 400 kHz design example.
 
 | Parameter | Equation / choice | Result |
 |---|---|---|
-| Output voltage | VFB 1.0 V; RFBB = 100k / (5.1 - 1) | 24.3 k -> 5.12 V |
-| Ripple | (29.2 - 5.1) x 5.1 / (29.2 x 400k x 6.8u) | 1.55 A pp (31 %) |
-| Mode | SYNC/MODE to GND | auto PFM at light load |
-| Support parts | BOOT 470 nF, VCC 2.2 uF, BIAS 1 uF from VOUT, CFF 47 pF | per datasheet |
-| Soft start | SS/TRK open | 6.3 ms internal |
+| Output voltage | 0.8 V x (1 + 54.9k / 10.2k) | 5.11 V |
+| Frequency | RT = 101756 x fsw^-1.008 | 243 k -> 400 kHz |
+| Ripple | (29.2 - 5.1) x 5.1 / (29.2 x 400k x 6.8u) | 1.55 A pp |
+| Compensation | R4 16.9k, C5 4.7 nF, C8 47 pF with 3 x 47 uF (as TI example) | TI lab-verified values |
+| UVLO / enable | 442k / 33.2k, EN 1.2 V, 3.4 uA hysteresis | on 16.6 V, off 15.1 V |
+| Catch diode | B560C 60 V 5 A (as TI example) | ~2 W at 3.5 A: copper pour |
 
 **AUX1 / AUX2 programmable outputs (page 10)** - LM51772 four-switch buck-boost, 3.3-24 V, up to 5 A, set over I2C.
 
@@ -281,17 +284,17 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 
 ## 9. Bill of materials (draft)
 
-430 parts in 145 lines for the blocks designed so far. LCSC numbers are added once stock is confirmed with the JLCPCB Tools plugin. Same data as manriix-power_BOM_draft.csv.
+432 parts in 149 lines for the blocks designed so far. LCSC numbers are added once stock is confirmed with the JLCPCB Tools plugin. Same data as manriix-power_BOM_draft.csv.
 
 | Refs | Qty | Value / part | Footprint | Notes |
 |---|---|---|---|---|
-| C101, C103, C607 | 3 | 100nF 100V X7R | C_0805_2012Metric |  |
+| C101, C103 | 2 | 100nF 100V X7R | C_0805_2012Metric |  |
 | C102, C104 | 2 | 100nF 25V X7R | C_0603_1608Metric |  |
 | C105, C106 | 2 | 220uF 50V alu | CP_Elec_10x10.5 |  |
-| C107, C108, C207, C208, C209, C210, C307, C308, C309, C310, C408, C409, C410, C411, C508, C509, C510, C511, C605, C606, C910, C911, C960, C961 | 24 | 4.7uF 100V X7R | C_1210_3225Metric |  |
+| C107, C108, C207, C208, C209, C210, C307, C308, C309, C310, C408, C409, C410, C411, C508, C509, C510, C511, C910, C911, C960, C961 | 22 | 4.7uF 100V X7R | C_1210_3225Metric |  |
 | C201, C301 | 2 | 47nF 25V C0G | C_0603_1608Metric |  |
-| C202, C302 | 2 | 47nF (prelim) | C_0603_1608Metric | Finalise with TI calculator |
-| C203, C303 | 2 | 1nF (prelim) | C_0603_1608Metric | Finalise with TI calculator |
+| C202, C302 | 2 | 47nF (prelim) | C_0603_1608Metric | Bench-verify loop |
+| C203, C303 | 2 | 1nF (prelim) | C_0603_1608Metric | Bench-verify loop |
 | C204, C304 | 2 | 47uF 6.3V X5R | C_0805_2012Metric |  |
 | C205, C206, C305, C306, C406, C506 | 6 | 100nF 50V X7R | C_0603_1608Metric |  |
 | C211, C311, C412, C512, C912, C962 | 6 | 100uF 63V alu | CP_Elec_10x10.5 |  |
@@ -305,16 +308,15 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | C407, C507 | 2 | 33pF C0G (CILIM) | C_0603_1608Metric |  |
 | C413, C414, C415, C416, C513, C514, C515, C516 | 8 | 22uF 25V X7R | C_1210_3225Metric |  |
 | C417, C418, C517, C518 | 4 | 220uF 16V polymer | CP_Elec_10x10.5 |  |
-| C601 | 1 | 47pF C0G (CFF) | C_0603_1608Metric |  |
-| C602 | 1 | 2.2uF 16V X7R (VCC) | C_0603_1608Metric |  |
-| C603 | 1 | 1uF 16V X7R (BIAS) | C_0603_1608Metric |  |
-| C604 | 1 | 470nF 25V X7R (BOOT) | C_0603_1608Metric |  |
-| C608, C609, C610, C611 | 4 | 47uF 10V X7R | C_1210_3225Metric |  |
+| C601 | 1 | 4.7nF C0G (C5) | C_0603_1608Metric |  |
+| C602 | 1 | 47pF C0G (C8) | C_0603_1608Metric |  |
+| C603 | 1 | 100nF 25V X7R (BOOT) | C_0603_1608Metric |  |
+| C604, C605, C606, C607, C801 | 5 | 2.2uF 100V X7R | C_1210_3225Metric |  |
+| C608, C609, C610 | 3 | 47uF 10V X7R | C_1210_3225Metric |  |
 | C701, C711, C721, C731, C741, C751, C761, C771, C781, C1701, C1711, C1721, C1731, C1741, C1751 | 15 | 22nF 50V (dVdT) | C_0603_1608Metric |  |
 | C702, C712, C722, C732, C742, C752, C762, C772, C782, C1702, C1712, C1722, C1732, C1742, C1752 | 15 | 100nF 50V | C_0805_2012Metric |  |
-| C801 | 1 | 2.2uF 100V X7R | C_1210_3225Metric |  |
 | C802 | 1 | 100nF 100V | C_0805_2012Metric |  |
-| C803 | 1 | 2.2nF 50V (BST, check) | C_0603_1608Metric | Check LM5164 datasheet |
+| C803 | 1 | 2.2nF 50V X7R (BST, exact) | C_0603_1608Metric | Must be 2.2 nF (TI) |
 | C804 | 1 | 22uF 10V X7R | C_0805_2012Metric |  |
 | C805, C807, C808, C809, C811, C812, C813, C814, C815, C816 | 10 | 100nF | C_0603_1608Metric |  |
 | C806 | 1 | 470nF (VUSB) | C_0603_1608Metric |  |
@@ -328,7 +330,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | C909, C959 | 2 | 82pF C0G (CDIFF) | C_0603_1608Metric |  |
 | C916, C966 | 2 | 100uF 35V polymer | CP_Elec_10x10.5 |  |
 | D101 | 1 | SMDJ33CA | D_SMC |  |
-| D102 | 1 | B560C 60V 5A | D_SMC |  |
+| D102, D602 | 2 | B560C 60V 5A | D_SMC |  |
 | D201, D301 | 2 | SMBJ20A | D_SMB |  |
 | D401, D501 | 2 | SMBJ14A | D_SMB |  |
 | D601 | 1 | SMBJ6.0A | D_SMB |  |
@@ -354,11 +356,11 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | J1741 | 1 | AUX1 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
 | J1751 | 1 | AUX2 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
 | L201, L301, L401, L501 | 4 | 6.8uH Isat>=20A XAL1510-682 | L_Coilcraft_XAL1510-682 | Or equivalent 6.8 uH, Isat >= 20 A, DCR <= 6 mOhm |
-| L601 | 1 | 6.8uH Isat>=9A XAL6060-682 | L_Coilcraft_XAL6060-XXX |  |
+| L601 | 1 | 6.8uH Isat>=8A XAL6060-682 | L_Coilcraft_XAL6060-XXX |  |
 | L801 | 1 | 22uH Isat>=1A SRN6045TA | L_Bourns_SRN6045TA |  |
 | L901, L951 | 2 | 6.8uH Isat>=15A XAL1010-682 | L_Coilcraft_XAL1010-XXX |  |
 | Q101 | 1 | CSD18540Q5B 60V | TDSON-8-1 |  |
-| Q102 | 1 | CSD19536KTT (check SOA) | TO-263-2 | Verify SOA: 100 W / 5 ms at 29 V |
+| Q102 | 1 | CSD19536KTT (check SOA) | TO-263-2 | SOA checked: OK |
 | Q201, Q202, Q203, Q204, Q301, Q302, Q303, Q304, Q901, Q902, Q903, Q904, Q951, Q952, Q953, Q954 | 16 | BSC028N06LS3 60V LL | TDSON-8-1 |  |
 | Q401, Q402, Q501, Q502 | 4 | BSC028N06LS3 60V | TDSON-8-1 |  |
 | R101, R102 | 2 | 3m 1% 2512 >=1W | R_2512_6332Metric |  |
@@ -367,33 +369,38 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | R105 | 1 | 14.3k 1% | R_0603_1608Metric |  |
 | R106 | 1 | 47.5k 1% | R_0603_1608Metric |  |
 | R107, R742, R752, R762, R772, R782, R1702, R1712 | 8 | 4.02k 1% | R_0603_1608Metric |  |
-| R108 | 1 | 15.0k 1% | R_0603_1608Metric |  |
+| R108, R802 | 2 | 15.0k 1% | R_0603_1608Metric |  |
 | R109 | 1 | 100k | R_0603_1608Metric |  |
-| R201, R301, R401, R501, R601, R801, R805, R901, R951 | 9 | 100k 1% | R_0603_1608Metric |  |
+| R201, R301, R401, R501, R801, R805, R901, R951 | 8 | 100k 1% | R_0603_1608Metric |  |
 | R202, R302 | 2 | 9.31k 1% | R_0603_1608Metric |  |
 | R203, R303 | 2 | 121k 1% | R_0603_1608Metric |  |
 | R204, R304 | 2 | 113k 1% | R_0603_1608Metric |  |
 | R205, R305 | 2 | 16.2k 1% | R_0603_1608Metric |  |
-| R206, R306 | 2 | 4.7k (prelim) | R_0603_1608Metric | Finalise with TI calculator |
+| R206, R306 | 2 | 4.7k (prelim) | R_0603_1608Metric | Bench-verify loop |
 | R207, R307 | 2 | 84.5k 1% | R_0603_1608Metric |  |
 | R208, R308 | 2 | 4.70k 1% | R_0603_1608Metric |  |
-| R209, R309, R408, R508, R605, R807, R810, R813, R814, R815, R816, R905, R955 | 13 | 10k | R_0603_1608Metric |  |
+| R209, R309, R408, R508, R807, R810, R813, R814, R815, R816, R905, R955 | 12 | 10k | R_0603_1608Metric |  |
 | R210, R310 | 2 | 3m 1% 2512 (RCS) | R_2512_6332Metric |  |
 | R211, R311, R410, R510 | 4 | 2m 1% 2512 (INA238 shunt) | R_2512_6332Metric |  |
 | R402, R502 | 2 | 7.50k 1% | R_0603_1608Metric |  |
 | R403, R503 | 2 | 33.2k 1% | R_0603_1608Metric |  |
 | R404, R504 | 2 | 33.2k 1% (RFB1) | R_0603_1608Metric |  |
 | R405, R505 | 2 | 2.37k 1% (RFB2) | R_0603_1608Metric |  |
-| R406, R506 | 2 | 23.7k (RC1) | R_0603_1608Metric | First-pass comp, verify |
-| R407, R507 | 2 | 1.82k (RC2) | R_0603_1608Metric | First-pass comp, verify |
+| R406, R506 | 2 | 23.7k (RC1) | R_0603_1608Metric |  |
+| R407, R507 | 2 | 1.82k (RC2) | R_0603_1608Metric |  |
 | R409 | 1 | 154R 1% (RILIM) | R_0603_1608Metric |  |
 | R509 | 1 | 182R 1% (RILIM) | R_0603_1608Metric |  |
-| R602, R703, R713, R723, R733, R743, R753, R763, R773, R783, R802, R902, R952, R1703, R1713, R1723, R1733, R1743, R1753 | 19 | 10.0k 1% | R_0603_1608Metric |  |
-| R603 | 1 | 100k 1% (RFBT) | R_0603_1608Metric |  |
-| R604 | 1 | 24.3k 1% (RFBB) | R_0603_1608Metric |  |
-| R606 | 1 | 5m 1% 2512 (INA238 shunt) | R_2512_6332Metric |  |
+| R601 | 1 | 442k 1% (R1) | R_0603_1608Metric |  |
+| R602 | 1 | 33.2k 1% (R2) | R_0603_1608Metric |  |
+| R603 | 1 | 243k 1% (RT) | R_0603_1608Metric |  |
+| R604 | 1 | 54.9k 1% (R5) | R_0603_1608Metric |  |
+| R605 | 1 | 10.2k 1% (R6) | R_0603_1608Metric |  |
+| R606 | 1 | 16.9k (R4) | R_0603_1608Metric |  |
+| R607 | 1 | 5m 1% 2512 (INA238 shunt) | R_2512_6332Metric |  |
+| R608 | 1 | 100k (PG_5V from INA/EN) | R_0603_1608Metric |  |
 | R701, R711, R721, R731 | 4 | 243k 1% | R_0603_1608Metric |  |
 | R702, R712, R722, R732 | 4 | 7.15k 1% | R_0603_1608Metric |  |
+| R703, R713, R723, R733, R743, R753, R763, R773, R783, R902, R952, R1703, R1713, R1723, R1733, R1743, R1753 | 17 | 10.0k 1% | R_0603_1608Metric |  |
 | R704, R714, R724, R774, R1704, R1734 | 6 | 9.09k 1% (ILIM) | R_0603_1608Metric |  |
 | R705, R715, R725, R745, R755, R765, R775, R785, R1705, R1715, R1725, R1735 | 12 | 100k (default ON) | R_0603_1608Metric |  |
 | R734, R744, R754, R1744, R1754 | 5 | 3.57k 1% (ILIM) | R_0603_1608Metric |  |
@@ -408,7 +415,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | R811 | 1 | 2.2k (SDA pull-up) | R_0603_1608Metric |  |
 | R812 | 1 | 2.2k (SCL pull-up) | R_0603_1608Metric |  |
 | R903, R953 | 2 | 78.7k 1% (RT) | R_0603_1608Metric |  |
-| R904, R954 | 2 | 7.32k (RCOMP) | R_0603_1608Metric | First-pass comp, verify |
+| R904, R954 | 2 | 7.32k (RCOMP) | R_0603_1608Metric | Bench-verify loop |
 | R906, R956 | 2 | 4m 1% 2512 (RCS) | R_2512_6332Metric |  |
 | R909, R959 | 2 | 10m 1% 2512 (RISNS) | R_2512_6332Metric |  |
 | R910, R960 | 2 | 0R (ISNS sense to VOUT) | R_0603_1608Metric |  |
@@ -420,40 +427,62 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | RN801, RN802, RN803, RN804 | 4 | 4x10k | R_Array_Convex_4x0603 |  |
 | U101 | 1 | LM74700-Q1 (DBV) | SOT-23-6 |  |
 | U102 | 1 | LM5069MM-2 | VSSOP-10_3x3mm_P0.5mm |  |
-| U201, U301 | 2 | LM5177DCPR | TI DCP0038A HTSSOP-38 EP (import) | Import TI footprint |
+| U201, U301 | 2 | LM5177DCPR | TI_DCP0038A_HTSSOP-38-1EP (manriix lib) |  |
 | U401, U501 | 2 | LM5145RGYR | Texas_RGY_R-PVQFN-N20_EP2.05x3.05mm_ThermalVias |  |
-| U601 | 1 | LM76005RNPR | TI RNP0030B WQFN-30 (import) | Import TI footprint |
-| U701, U711, U721, U731, U741, U751, U761, U771, U781, U1701, U1711, U1721, U1731, U1741, U1751 | 15 | TPS16630RGER | TI RGE0024 VQFN-24 (import) | Import TI footprint |
-| U801 | 1 | LM5164DDAR | HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm_ThermalVias |  |
+| U601 | 1 | TPS54560BDDAR | Texas_R-PDSO-G8_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias |  |
+| U701, U711, U721, U731, U741, U751, U761, U771, U781, U1701, U1711, U1721, U1731, U1741, U1751 | 15 | TPS16630RGER | Texas_RGE0024H_VQFN-24 EP2.7 |  |
+| U801 | 1 | LM5164DDAR | HSOP-8-1EP_3.9x4.9mm |  |
 | U802 | 1 | USBLC6-2SC6 | SOT-23-6 |  |
-| U803 | 1 | MCP2221A-I/SL | SOIC-14_3.9x8.7mm_P1.27mm |  |
-| U804, U805, U806 | 3 | TCA9535PWR | TSSOP-24_4.4x7.8mm_P0.65mm |  |
+| U803 | 1 | MCP2221A-I/SL | SOIC-14_3.9x8.7mm |  |
+| U804, U805, U806 | 3 | TCA9535PWR | TSSOP-24_4.4x7.8mm |  |
 | U810, U811, U812, U813, U814, U815 | 6 | INA238AIDGSR | VSSOP-10_3x3mm_P0.5mm |  |
-| U901, U951 | 2 | LM51772RHAR | TI RHA0040 VQFN-40 (import) | Import TI footprint |
+| U901, U951 | 2 | LM51772RHAR | Texas_RHA0040P_VQFN-40 EP3.3 (manriix lib) |  |
 
-## 10. Open items and risks
+## 10. Design verification (done without a bench)
+
+Everything here was checked in software from the KiCad files and TI datasheets. KiCad's own ERC is not available in this workspace (KiCad 7 command line), so an equivalent rule check was scripted against the exported netlist and the symbol pin types.
+
+| Electrical rule | Violations |
+|---|---|
+| duplicate references | 0 |
+| pin left unconnected without a no-connect flag | 0 |
+| net with a single pin | 0 |
+| power input not driven (needs power output or PWR_FLAG) | 0 |
+| two outputs driving one net | 0 |
+| no footprint | 0 |
+| footprint not found in library | 0 |
+| symbol pin has no footprint pad | 0 |
+
+| Chip | Footprint | Source |
+|---|---|---|
+| LM5177 (DCP0038A) | manriix:TI_DCP0038A_HTSSOP-38-1EP...EP2.9x4.7mm_ThermalVias | Built from TI land pattern: 38 x 0.3 x 1.5 mm pads, 5.8 mm row span, 2.9 x 4.7 mm thermal pad |
+| LM51772 (RHA0040P) | manriix:Texas_RHA0040P_VQFN-40...EP3.3x3.3mm_ThermalVias | KiCad RHA0040D outline with the 3.3 mm exposed pad from TI drawing 4226761 |
+| TPS16630 (RGE0024H) | Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias | Official KiCad footprint, matches TI 2.7 mm land pattern |
+| 5 V regulator | TPS54560B on Package_SO:Texas_R-PDSO-G8_EP2.95x4.9mm | Official KiCad footprint (replaces LM76005) |
+| All 432 parts | every symbol pin has a pad on its footprint | scripted check, 0 errors |
+
+| Open item | Check | Result |
+|---|---|---|
+| Q102 hot-swap SOA | CSD19536KTT: 100 V, 2.4 mOhm max, D2PAK, RthJC 0.4 C/W; TI lists hot swap as an application. Start-up needs 100 W for ~5 ms: even using the full DC RthJC the junction rises only ~40 C above the case | PASS with large margin |
+| LM5145 compensation (pages 5-6) | Python model of the type-III loop with the 15x line feed-forward: nominal fc 32 kHz, phase margin 70 deg, gain margin 28 dB; worst case over cap tolerance / ESR 4-20 mOhm / load 0.5-12 A: 47 deg | PASS |
+| TPS54560B compensation (page 7) | Same VOUT, output caps and compensation as TI's lab-verified example | PASS |
+| LM5164 support parts (page 9) | CBST must be exactly 2.2 nF 50 V X7R (TI); Type-1 ripple 66 mV >= 55 mV needed; EN 100k / 15k -> 3.3 V starts first | PASS (values fixed) |
+| LM5177 / LM51772 compensation | Current-mode buck-boost loops need TI's calculator (login) or a bench Bode plot | OPEN - measure at bring-up |
+
+## 10b. Open items and risks
 
 | # | Item | Action |
 |---|---|---|
-| 1 | LM5177 footprint is a placeholder | Import TI DCP0038A (HTSSOP-38 PowerPAD) before layout |
-| 2 | Q102 hot-swap FET SOA | Confirm 100 W for ~5 ms at 29 V on its SOA curve; confirm part number |
-| 3 | LM5177 compensation and boot-diode arrangement | TI LM5177 design calculator; datasheet check |
-| 4 | LM76005 and LM51772 footprints are placeholders | Import TI RNP0030B (WQFN-30) and the LM51772 RHA (VQFN-40) drawing before layout |
-| 4d | TPS16630 footprint (RGE0024 VQFN-24) | Import TI drawing and check the exposed-pad size |
-| 4c | LM51772 first-pass items (comp, ILIMCOMP, BIAS, DTRK, power-up enable bits) | Check the full datasheet / TI calculator; eFuse keeps AUX off until firmware is ready |
-| 4b | LM5145 type-III compensation (pages 5-6) is first-pass | Verify phase margin with TI's LM5145 calculator once output caps are chosen |
-| 5 | Stock at LCSC / JLCPCB | Check every line; add LCSC numbers |
-| 6 | KiCad ERC | Run in KiCad 10 (warnings expected only for unfinished sheets) |
-| 7 | BMS charge-FET opening during regen | Keep the input TVS; consider a larger bus bulk capacitor |
+| 1 | LM5177 / LM51772 compensation | Bench Bode plot (or TI calculator) at bring-up; values are TI-example based |
+| 2 | LCSC / JLCPCB stock | Assign LCSC numbers for every BOM line |
+| 3 | BMS charge-FET opening during regen | Input TVS kept; consider more bus bulk capacitance |
+| 4 | 5 V catch diode heat (~2 W at 3.5 A) | Copper pour in layout; or swap to a synchronous part later |
 
 ## 11. Next steps
 
-- Run ERC in KiCad 10 on the complete schematic and fix anything it flags.
-- Import the TI footprints (LM5177, LM76005, LM51772, TPS16630); add LCSC numbers with JLCPCB Tools; resolve the first-pass items (compensation, Q102 SOA, LM5164 support parts).
-- Design page 8: TPS1663 eFuse per load and the 24 V AUX outputs.
-- Design page 9: MCU with USB to Jetson-1, INA238 per rail and on the input, 3.3 V supply, enable and power-good lines.
-- Finalise footprints and LCSC numbers, then place and route; generate JLCPCB files with Fabrication Toolkit.
-- Bring-up plan: power each rail from a current-limited bench supply before connecting any load.
+- Assign LCSC part numbers for every BOM line (JLCPCB basic parts where possible).
+- PCB placement and routing: input -> converters -> output edge, 4 layers, then DRC and JLCPCB fab files.
+- Bring-up plan: power each rail from a current-limited bench supply before connecting any load; Bode-check the LM5177 and LM51772 loops.
 
 ## 12. Version control
 
@@ -461,7 +490,7 @@ The Power-PCB folder is ready to be a Git repository (a KiCad .gitignore is incl
 
 ## Summary
 
-The old board copied four SZBK07 bench modules, including their disabled current sensing, and added placeholder capacitor values and unconnected input lugs, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker, then feeds two 19 V buck-boost rails for the Jetsons (stable even below 20 V pack voltage), two 12 V rails, a 5 V rail, two programmable AUX outputs, switchable eFuse outputs and per-rail telemetry read by the Jetson over USB. Input protection, both Jetson rails, both 12 V rails, the 5.1 V rail , the two AUX outputs, the 15 eFuse load outputs and the telemetry page are drawn: the schematic is complete and connectivity-checked (1469 pins, 0 mismatches). Next: footprints, LCSC part numbers and the PCB layout.
+The old board copied four SZBK07 bench modules, including their disabled current sensing, and added placeholder capacitor values and unconnected input lugs, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker, then feeds two 19 V buck-boost rails for the Jetsons (stable even below 20 V pack voltage), two 12 V rails, a 5 V rail, two programmable AUX outputs, switchable eFuse outputs and per-rail telemetry read by the Jetson over USB. Input protection, both Jetson rails, both 12 V rails, the 5.1 V rail , the two AUX outputs, the 15 eFuse load outputs and the telemetry page are drawn: the schematic is complete and connectivity-checked (1469 pins, 0 mismatches); the electrical rule check is clean and every part has a verified footprint. Next: LCSC part numbers and the PCB layout.
 
 ## Git commands (run in a terminal once GitHub is set up)
 ```bash
