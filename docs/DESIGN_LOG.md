@@ -13,7 +13,8 @@ Rev A draft, 1 December 2026. This guide records what was reviewed, decided and 
 | Jetson-1 / Jetson-2 19 V schematics (pages 3-4) | Done (draft, compensation preliminary) |
 | 12 V display / 12 V sensor / 5 V rails (pages 5-7) | Done (draft, compensation first-pass) |
 | 2 x programmable AUX outputs, LM51772 (page 10) | Done (draft, first-pass comp) |
-| Load eFuses, telemetry MCU (pages 8-9) | Next |
+| Load eFuses (page 8) | Done (draft) |
+| Telemetry MCU, I/O expander, INA238s (page 9) | Next |
 | Footprints, LCSC part numbers | To do |
 | PCB placement and routing | To do |
 | Fab outputs, JLCPCB order | To do |
@@ -31,10 +32,11 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | jetson1_19v.kicad_sch / jetson2_19v.kicad_sch | Pages 3-4 - LM5177 19 V buck-boost rails |
 | rail_12v_display / rail_12v_sensor / rail_5v .kicad_sch | Pages 5-7 - 12 V display, 12 V sensor, 5.1 V rails |
 | aux_outputs.kicad_sch | Page 10 - AUX1 / AUX2 programmable outputs |
-| load_outputs.kicad_sch / telemetry.kicad_sch | Pages 8-9 - placeholders (next) |
+| load_outputs.kicad_sch | Page 8 - 15 eFuse load outputs |
+| telemetry.kicad_sch | Page 9 - placeholder (next) |
 | manriix-power.kicad_pcb | Board - 4-layer stackup set, no parts yet |
 | manriix-power_schematic.pdf | All schematic pages as a PDF |
-| manriix-power_BOM_draft.csv | Draft bill of materials (245 parts in 92 lines) |
+| manriix-power_BOM_draft.csv | Draft bill of materials (380 parts in 123 lines) |
 | docs/Power-PCB_Design_Guide.pdf, docs/DESIGN_LOG.md | This guide (PDF and Markdown) |
 | ../Buck Converter_KiCad6_backup/ | Untouched copy of the old LM25116 project |
 
@@ -55,6 +57,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | 11 | Calculated and drew the 12 V display, 12 V sensor and 5.1 V rails | Pages 5-7; full netlist re-check: 527 pins, 0 mismatches |
 | 12 | Connected GitHub; pushed the project | github.com/naseef139/Power-Distribution-PCB |
 | 13 | Calculated and drew AUX1 / AUX2 programmable outputs | Page 10; netlist re-check: 747 pins, 0 mismatches |
+| 14 | Calculated and drew 15 eFuse load outputs | Page 8; netlist re-check: 1197 pins, 0 mismatches |
 
 ## 3. Why the old board was replaced
 
@@ -83,7 +86,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | 5.1 V | OAK-D Pro W 3 A, 6 x HC-SR04 | 3.5 A | 5 A |
 | 24 V outputs | ZLAC AUX x2, bumper loop | < 0.5 A each | 2 A eFuse each |
 | Spare 24 V (approved) | 1 x switched 24 V eFuse output for future devices | - | up to 5 A |
-| AUX1, AUX2 (approved) | 2 x LM51772 buck-boost, 3.3-24 V set over I2C, current limit set over I2C | - | up to 5 A each |
+| AUX1, AUX2 (approved) | 2 x LM51772 buck-boost, 5-24 V at the connector, set over I2C, current limit over I2C | - | up to 5 A each |
 
 ![Planned peak load against converter design current per rail.](img/budget.png)
 
@@ -115,7 +118,7 @@ Question raised: should every output be adjustable in voltage and current, like 
 - **Main outputs stay fixed.** The Jetsons, cameras, monitors and LiDAR each accept one voltage. A fixed 0.1 % resistor divider cannot drift or be knocked; a trimpot or a software setting that goes wrong can put 24 V into a Jetson. Fixed rails are also simpler, more efficient and easier to protect with an output TVS sized just above the rail.
 - **Current limits are already adjustable where it matters.** Every load output gets a TPS1663 eFuse (0.6-6 A limit set by one resistor) that the Jetson can switch off and on; the converters have their own hiccup limits; INA238s report every rail.
 - **Spare output (approved):** one switched 24 V output with its own eFuse. Fixed 12 V / 5 V spares are not needed because the AUX outputs cover any voltage.
-- **Two programmable AUX outputs (approved, page 10):** each an LM51772 four-switch buck-boost. TI specifies dynamic Vo programming via I2C from 3.3 V up to 48 V in 20 mV steps and an average current limit programmable from 0.5 A to 7 A in 50 mA steps. On this board it would default OFF at power-up, be limited to 3.3-24 V in firmware, and sit behind an eFuse whose over-voltage cut-off is set at about 25 V. Its 55 V input rating is close to the input TVS clamp, so this is checked during the page-10 design. Budget: the AUX outputs share the 30 A input limit, so firmware caps their combined power.
+- **Two programmable AUX outputs (approved, page 10):** range 5-24 V at the connector (the eFuse needs at least 4.5 V; a 3.3 V device uses 5 V plus its own regulator). Each is an LM51772 four-switch buck-boost. TI specifies dynamic Vo programming via I2C from 3.3 V up to 48 V in 20 mV steps and an average current limit programmable from 0.5 A to 7 A in 50 mA steps. On this board it would default OFF at power-up, be limited to 3.3-24 V in firmware, and sit behind an eFuse whose over-voltage cut-off is set at about 25 V. Its 55 V input rating is close to the input TVS clamp, so this is checked during the page-10 design. Budget: the AUX outputs share the 30 A input limit, so firmware caps their combined power.
 
 ## 6. Design calculations
 
@@ -182,9 +185,29 @@ Question raised: should every output be adjustable in voltage and current, like 
 | Safety | power-up defaults not trusted | eFuse on page 8, OFF at power-up, OVP ~25 V |
 | Compensation | from TI 20 V / 100 W example: 7.32k, 15 nF, 270 pF | first pass - verify |
 
+**Load outputs (page 8)** - one TPS16630 eFuse per load: I_OL = 18 / R_ILIM(kOhm), UV and OV cut-off from a 3-resistor divider (R3 = 10.0k), dVdT 22 nF, auto-retry. Jetson outputs stay on the LM5177 limit (7-8 A is above the eFuse's 6 A).
+
+| Channel | Load | From | Limit | R_ILIM | UV / OV | R1 / R2 / R3 | Power-up |
+|---|---|---|---|---|---|---|---|
+| ZLAC1 | ZLAC8030D #1 AUX+ | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
+| ZLAC2 | ZLAC8030D #2 AUX+ | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
+| BUMPER | Bumper NC loop | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
+| SPARE24 | Spare 24 V | VBUS | 5.0 A | 3.57k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | OFF |
+| MONF | Monitor front | VOUT_12VD | 5.0 A | 3.57k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| MONB | Monitor back | VOUT_12VD | 5.0 A | 3.57k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| ZEDLQ | ZED Link Quad J10 | VOUT_12VS | 3.0 A | 6.04k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| L1 | Unitree L1 | VOUT_12VS | 2.0 A | 9.09k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| HUB | USB3 hub | VOUT_12VS | 3.0 A | 6.04k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| ROUTER | Router | VOUT_12VS | 2.0 A | 9.09k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| FANS | Fans x2 | VOUT_12VS | 1.0 A | 17.8k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
+| OAK | OAK-D Pro W | VOUT_5V | 3.0 A | 6.04k | 4.6 / 5.6 V | 34.8k / 2.15k / 10.0k | ON |
+| HCSR | HC-SR04 x6 | VOUT_5V | 2.0 A | 9.09k | 4.6 / 5.6 V | 34.8k / 2.15k / 10.0k | ON |
+| AUX1 | AUX1 5-24 V | VOUT_AUX1_PRE | 5.0 A | 3.57k | 4.6 / 25.6 V | 158k / 45.3k / 10.0k | OFF |
+| AUX2 | AUX2 5-24 V | VOUT_AUX2_PRE | 5.0 A | 3.57k | 4.6 / 25.6 V | 158k / 45.3k / 10.0k | OFF |
+
 ## 7. Schematics
 
-Pages 1, 2, 3, 5, 7 and 10 are shown here; every page is attached at full size at the end of this PDF and in manriix-power_schematic.pdf.
+Pages 1, 2, 3, 5, 7, 8 and 10 are shown here; every page is attached at full size at the end of this PDF and in manriix-power_schematic.pdf.
 
 ![Page 1 - top level.](img/sch-1.png)
 
@@ -205,6 +228,10 @@ Pages 1, 2, 3, 5, 7 and 10 are shown here; every page is attached at full size a
 ![Page 7 - 5.1 V rail.](img/sch-7.png)
 
 *Page 7 - 5.1 V rail.*
+
+![Page 8 - load outputs, 15 TPS16630 eFuse channels.](img/sch-8.png)
+
+*Page 8 - load outputs, 15 TPS16630 eFuse channels.*
 
 ![Page 10 - AUX1 (top) and AUX2 (bottom) programmable outputs.](img/sch-10.png)
 
@@ -230,7 +257,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 
 ## 9. Bill of materials (draft)
 
-245 parts in 92 lines for the blocks designed so far. LCSC numbers are added once stock is confirmed with the JLCPCB Tools plugin. Same data as manriix-power_BOM_draft.csv.
+380 parts in 123 lines for the blocks designed so far. LCSC numbers are added once stock is confirmed with the JLCPCB Tools plugin. Same data as manriix-power_BOM_draft.csv.
 
 | Refs | Qty | Value / part | Footprint | Notes |
 |---|---|---|---|---|
@@ -259,6 +286,8 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | C603 | 1 | 1uF 16V X7R (BIAS) | C_0603_1608Metric |  |
 | C604 | 1 | 470nF 25V X7R (BOOT) | C_0603_1608Metric |  |
 | C608, C609, C610, C611 | 4 | 47uF 10V X7R | C_1210_3225Metric |  |
+| C701, C711, C721, C731, C741, C751, C761, C771, C781, C1701, C1711, C1721, C1731, C1741, C1751 | 15 | 22nF 50V (dVdT) | C_0603_1608Metric |  |
+| C702, C712, C722, C732, C742, C752, C762, C772, C782, C1702, C1712, C1722, C1732, C1742, C1752 | 15 | 100nF 50V | C_0805_2012Metric |  |
 | C901, C951 | 2 | 47nF 25V (SS) | C_0603_1608Metric |  |
 | C902, C952 | 2 | 15nF C0G (CC1) | C_0603_1608Metric |  |
 | C903, C953 | 2 | 270pF C0G (CC2) | C_0603_1608Metric |  |
@@ -277,6 +306,21 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | J102 | 1 | VBAT- M5 lug | MountingHole_5.3mm_M5_Pad_Via |  |
 | J201 | 1 | Jetson-1 19 V out | TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal |  |
 | J301 | 1 | Jetson-2 19 V out | TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J701 | 1 | ZLAC8030D #1 AUX+ | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J711 | 1 | ZLAC8030D #2 AUX+ | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J721 | 1 | Bumper NC loop | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J731 | 1 | Spare 24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J741 | 1 | Monitor front | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J751 | 1 | Monitor back | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J761 | 1 | ZED Link Quad J10 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J771 | 1 | Unitree L1 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J781 | 1 | USB3 hub | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1701 | 1 | Router | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1711 | 1 | Fans x2 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1721 | 1 | OAK-D Pro W | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1731 | 1 | HC-SR04 x6 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1741 | 1 | AUX1 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J1751 | 1 | AUX2 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
 | L201, L301, L401, L501 | 4 | 6.8uH Isat>=20A XAL1510-682 | L_Coilcraft_XAL1510-682 | Or equivalent 6.8 uH, Isat >= 20 A, DCR <= 6 mOhm |
 | L601 | 1 | 6.8uH Isat>=9A XAL6060-682 | L_Coilcraft_XAL6060-XXX |  |
 | L901, L951 | 2 | 6.8uH Isat>=15A XAL1010-682 | L_Coilcraft_XAL1010-XXX |  |
@@ -289,7 +333,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | R104 | 1 | 95.3k 1% | R_0603_1608Metric |  |
 | R105 | 1 | 14.3k 1% | R_0603_1608Metric |  |
 | R106 | 1 | 47.5k 1% | R_0603_1608Metric |  |
-| R107 | 1 | 4.02k 1% | R_0603_1608Metric |  |
+| R107, R742, R752, R762, R772, R782, R1702, R1712 | 8 | 4.02k 1% | R_0603_1608Metric |  |
 | R108 | 1 | 15.0k 1% | R_0603_1608Metric |  |
 | R109 | 1 | 100k | R_0603_1608Metric |  |
 | R201, R301, R401, R501, R601, R901, R951 | 7 | 100k 1% | R_0603_1608Metric |  |
@@ -311,20 +355,34 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | R407, R507 | 2 | 1.82k (RC2) | R_0603_1608Metric | First-pass comp, verify |
 | R409 | 1 | 154R 1% (RILIM) | R_0603_1608Metric |  |
 | R509 | 1 | 182R 1% (RILIM) | R_0603_1608Metric |  |
-| R602, R902, R952 | 3 | 10.0k 1% | R_0603_1608Metric |  |
+| R602, R703, R713, R723, R733, R743, R753, R763, R773, R783, R902, R952, R1703, R1713, R1723, R1733, R1743, R1753 | 18 | 10.0k 1% | R_0603_1608Metric |  |
 | R603 | 1 | 100k 1% (RFBT) | R_0603_1608Metric |  |
 | R604 | 1 | 24.3k 1% (RFBB) | R_0603_1608Metric |  |
 | R606 | 1 | 5m 1% 2512 (INA238 shunt) | R_2512_6332Metric |  |
+| R701, R711, R721, R731 | 4 | 243k 1% | R_0603_1608Metric |  |
+| R702, R712, R722, R732 | 4 | 7.15k 1% | R_0603_1608Metric |  |
+| R704, R714, R724, R774, R1704, R1734 | 6 | 9.09k 1% (ILIM) | R_0603_1608Metric |  |
+| R705, R715, R725, R745, R755, R765, R775, R785, R1705, R1715, R1725, R1735 | 12 | 100k (default ON) | R_0603_1608Metric |  |
+| R734, R744, R754, R1744, R1754 | 5 | 3.57k 1% (ILIM) | R_0603_1608Metric |  |
+| R735, R1745, R1755 | 3 | 100k (default OFF) | R_0603_1608Metric |  |
+| R741, R751, R761, R771, R781, R1701, R1711 | 7 | 102k 1% | R_0603_1608Metric |  |
+| R764, R784, R1724 | 3 | 6.04k 1% (ILIM) | R_0603_1608Metric |  |
 | R903, R953 | 2 | 78.7k 1% (RT) | R_0603_1608Metric |  |
 | R904, R954 | 2 | 7.32k (RCOMP) | R_0603_1608Metric | First-pass comp, verify |
 | R906, R956 | 2 | 4m 1% 2512 (RCS) | R_2512_6332Metric |  |
 | R909, R959 | 2 | 10m 1% 2512 (RISNS) | R_2512_6332Metric |  |
 | R910, R960 | 2 | 0R (ISNS sense to VOUT) | R_0603_1608Metric |  |
+| R1714 | 1 | 17.8k 1% (ILIM) | R_0603_1608Metric |  |
+| R1721, R1731 | 2 | 34.8k 1% | R_0603_1608Metric |  |
+| R1722, R1732 | 2 | 2.15k 1% | R_0603_1608Metric |  |
+| R1741, R1751 | 2 | 158k 1% | R_0603_1608Metric |  |
+| R1742, R1752 | 2 | 45.3k 1% | R_0603_1608Metric |  |
 | U101 | 1 | LM74700-Q1 (DBV) | SOT-23-6 |  |
 | U102 | 1 | LM5069MM-2 | VSSOP-10_3x3mm_P0.5mm |  |
 | U201, U301 | 2 | LM5177DCPR | TI DCP0038A HTSSOP-38 EP (import) | Import TI footprint |
 | U401, U501 | 2 | LM5145RGYR | Texas_RGY_R-PVQFN-N20_EP2.05x3.05mm_ThermalVias |  |
 | U601 | 1 | LM76005RNPR | TI RNP0030B WQFN-30 (import) | Import TI footprint |
+| U701, U711, U721, U731, U741, U751, U761, U771, U781, U1701, U1711, U1721, U1731, U1741, U1751 | 15 | TPS16630RGER | TI RGE0024 VQFN-24 (import) | Import TI footprint |
 | U901, U951 | 2 | LM51772RHAR | TI RHA0040 VQFN-40 (import) | Import TI footprint |
 
 ## 10. Open items and risks
@@ -335,6 +393,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 | 2 | Q102 hot-swap FET SOA | Confirm 100 W for ~5 ms at 29 V on its SOA curve; confirm part number |
 | 3 | LM5177 compensation and boot-diode arrangement | TI LM5177 design calculator; datasheet check |
 | 4 | LM76005 and LM51772 footprints are placeholders | Import TI RNP0030B (WQFN-30) and the LM51772 RHA (VQFN-40) drawing before layout |
+| 4d | TPS16630 footprint (RGE0024 VQFN-24) | Import TI drawing and check the exposed-pad size |
 | 4c | LM51772 first-pass items (comp, ILIMCOMP, BIAS, DTRK, power-up enable bits) | Check the full datasheet / TI calculator; eFuse keeps AUX off until firmware is ready |
 | 4b | LM5145 type-III compensation (pages 5-6) is first-pass | Verify phase margin with TI's LM5145 calculator once output caps are chosen |
 | 5 | Stock at LCSC / JLCPCB | Check every line; add LCSC numbers |
@@ -343,7 +402,7 @@ The board file is set up but not placed or routed yet. Placement and routing sta
 
 ## 11. Next steps
 
-- Design page 8: TPS1663 eFuse per load, incl. AUX1/AUX2 (OFF at power-up, OVP ~25 V) and the spare 24 V output.
+- Design page 9: MCU with USB to Jetson-1, INA238 per rail + input, I2C I/O expanders for the 15 EN_ / FLT_ lines, 3.3 V supply.
 - Design page 8: TPS1663 eFuse per load and the 24 V AUX outputs.
 - Design page 9: MCU with USB to Jetson-1, INA238 per rail and on the input, 3.3 V supply, enable and power-good lines.
 - Finalise footprints and LCSC numbers, then place and route; generate JLCPCB files with Fabrication Toolkit.
@@ -355,7 +414,7 @@ The Power-PCB folder is ready to be a Git repository (a KiCad .gitignore is incl
 
 ## Summary
 
-The old board copied four SZBK07 bench modules, including their disabled current sensing, and added placeholder capacitor values and unconnected input lugs, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker, then feeds two 19 V buck-boost rails for the Jetsons (stable even below 20 V pack voltage), two 12 V rails, a 5 V rail, two programmable AUX outputs, switchable eFuse outputs and per-rail telemetry. Input protection, both Jetson rails, both 12 V rails, the 5.1 V rail and the two AUX outputs are drawn and connectivity-checked (747 pins, 0 mismatches); the eFuse and telemetry pages, footprints and layout are next.
+The old board copied four SZBK07 bench modules, including their disabled current sensing, and added placeholder capacitor values and unconnected input lugs, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker, then feeds two 19 V buck-boost rails for the Jetsons (stable even below 20 V pack voltage), two 12 V rails, a 5 V rail, two programmable AUX outputs, switchable eFuse outputs and per-rail telemetry. Input protection, both Jetson rails, both 12 V rails, the 5.1 V rail , the two AUX outputs and the 15 eFuse load outputs are drawn and connectivity-checked (1197 pins, 0 mismatches); the telemetry page, footprints and layout are next.
 
 ## Git commands (run in a terminal once GitHub is set up)
 ```bash
