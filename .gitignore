@@ -1,0 +1,12 @@
+# KiCad backups, caches and local state
+*-backups/
+*.kicad_prl
+*.lck
+fp-info-cache
+_autosave-*
+*.bak
+*-bak
+~*
+# fabrication outputs are regenerated from the board
+fab/
+*.zip
