@@ -1,0 +1,14 @@
+Item,Qty,Spec,Where it goes,Notes
+120 mm fan 12 V,1,"120 x 120 x 25 mm, 12 V DC, <= 0.5 A, 2-wire",On the fan bracket blowing down,"Wire to J1711 FANS 12V (+ to pin 1); ball-bearing type lasts longer in a vibrating robot"
+Fan bracket,1,"fan_bracket_120mm (STEP / STL / DXF), 3 mm PETG print or 3 mm acrylic / 2 mm aluminium laser-cut",On 4 standoffs above the board,"223 x 160 mm: needs a >= 230 mm print bed, or laser-cut from the DXF"
+M3 x 25 mm hex standoff (female-female),4,"brass or aluminium, 5.5 mm AF",Board corner holes H1-H4 to bracket,
+M3 x 6 mm screw,8,"pan head + M3 washer",Standoffs to board and bracket,
+M4 x 30 mm screw + nut (or fan screws),4,"self-tapping fan screws also fine",Fan to bracket,"Fan holes 105 mm apart, 4.4 mm in the bracket"
+M3 standoffs board-to-chassis,5,">= 10 mm (pins stick out 3.3 mm under the board)",H1-H5 to the robot frame,"Nylon standoffs if the chassis must stay isolated from battery negative"
+M5 x 12 bolt,2,"A2 stainless or 8.8 zinc",J101 and J102,"Torque 2.0-2.5 N m"
+M5 flat washer + spring washer + nut,2 sets,"DIN 125 (10 mm OD) + DIN 127 + DIN 934",Under the board at J101 / J102,
+Ring lug M5 for 6 mm2,2,"tinned copper, crimp + heat-shrink",Battery cable ends at the board,
+Battery cable,2 m,"6 mm2 / 10 AWG silicone, red + black",Battery side to board,"Keep <= 1 m per conductor; twist the pair"
+XT90 connector pair,1,"Amass XT90 (female on the battery side, male on the board cable)",Quick-disconnect in the battery cable,"40 A continuous; keyed against reverse polarity"
+Main fuse 30 A,1,"MIDI or ANL 30 A + holder (DC rated >= 32 V)",Within 150 mm of the BMS output,"Protects the cable; the board's hot-swap limits at 32-41 A"
+Main switch / E-stop,1,"DC-rated >= 40 A at 32 V",Between fuse and XT90,

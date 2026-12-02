@@ -15,12 +15,7 @@ from OCP.TopoDS import TopoDS
 from OCP.IFSelect import IFSelect_RetDone
 import vtk
 
-path, out = sys.argv[1], sys.argv[2]
-doc = TDocStd_Document(TCollection_ExtendedString("doc"))
-r = STEPCAFControl_Reader(); r.SetColorMode(True); r.SetNameMode(True)
-assert r.ReadFile(path) == IFSelect_RetDone
-r.Transfer(doc)
-st = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()); ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+paths, out = sys.argv[1].split(","), sys.argv[2]
 groups = {}   # colour -> vtkAppendPolyData
 
 def colour_of(label, shape):
@@ -78,8 +73,14 @@ def walk(label, col, loc):
         sh = st.GetShape_s(label)
         add_shape(sh.Located(TopLoc_Location()), loc.Multiplied(sh.Location()), c)
 
-roots = TDF_LabelSequence(); st.GetFreeShapes(roots)
-for i in range(1, roots.Length() + 1): walk(roots.Value(i), None, TopLoc_Location())
+for path in paths:
+    doc = TDocStd_Document(TCollection_ExtendedString("doc"))
+    r = STEPCAFControl_Reader(); r.SetColorMode(True); r.SetNameMode(True)
+    assert r.ReadFile(path) == IFSelect_RetDone
+    r.Transfer(doc)
+    st = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()); ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+    roots = TDF_LabelSequence(); st.GetFreeShapes(roots)
+    for i in range(1, roots.Length() + 1): walk(roots.Value(i), None, TopLoc_Location())
 print("colour groups", len(groups))
 
 ren = vtk.vtkRenderer(); ren.SetBackground(0.969, 0.973, 0.961)
@@ -116,7 +117,7 @@ win.SetSize(W, H); win.SetMultiSamples(8)
 ren.ResetCamera()
 cam = ren.GetActiveCamera()
 b = ren.ComputeVisiblePropBounds(); cx, cy, cz = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2
-views = {"iso": (cx - 110, cy - 260, cz + 230), "top": (cx, cy, cz + 400), "iso2": (cx + 150, cy + 220, cz + 200)}
+views = {"iso": (cx - 110, cy - 260, cz + 230), "top": (cx, cy, cz + 400), "iso2": (cx + 150, cy + 220, cz + 200), "side": (cx - 40, cy - 330, cz + 70)}
 light = vtk.vtkLight(); light.SetLightTypeToSceneLight(); light.SetPosition(cx - 200, cy - 300, cz + 500); light.SetFocalPoint(cx, cy, cz); light.SetIntensity(0.75); ren.AddLight(light)
 for name in sys.argv[3:] or ["iso"]:
     px, py, pz = views[name]

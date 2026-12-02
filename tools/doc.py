@@ -14,7 +14,7 @@ IMG = "/tmp/doc/"
 OUT = "/mnt/user-data/outputs/Power-PCB/"
 DOCS = OUT + "docs/"
 os.makedirs(DOCS + "img", exist_ok=True)
-for f in ["block.png", "budget.png", "stackup.png", "floorplan.png", "old_board.png", "sch-1.png", "sch-2.png", "sch-3.png", "sch-5.png", "sch-7.png", "sch-8.png", "sch-9.png", "sch-10.png", "pcb_top.png", "pcb_blocks.png", "pcb_layers.png", "pcb_bottom.png"]:
+for f in ["block.png", "budget.png", "stackup.png", "floorplan.png", "old_board.png", "sch-1.png", "sch-2.png", "sch-3.png", "sch-5.png", "sch-7.png", "sch-8.png", "sch-9.png", "sch-10.png", "pcb_top.png", "pcb_blocks.png", "pcb_layers.png", "pcb_bottom.png", "pcb3d_iso.png", "pcb3d_iso2.png", "thermal_map.png", "cool_iso.png", "cool_side.png", "lug_stack.png", "harness.png"]:
     shutil.copy(IMG + f, DOCS + "img/" + f)
 BOM = json.load(open("/tmp/bomrows.json"))
 FUSE = json.load(open("/tmp/fuserows.json"))
@@ -22,6 +22,7 @@ ERC = json.load(open("/tmp/ercrows.json"))
 BOMCOUNT = "%d parts in %d lines" % (sum(r[1] for r in BOM), len(BOM))
 PCBS = json.load(open("/tmp/pcbstats.json"))
 JLC_LINES = PCBS["jlc_lines"]
+TH = json.load(open("/tmp/thermal.json")); FAN = json.load(open("/tmp/fan.json"))
 
 # --------------------------------------------------------------- content (single source for .md and .pdf)
 C = []
@@ -57,6 +58,11 @@ T(["File", "What it is"], [
     ["telemetry.kicad_sch", "Page 9 - telemetry and control"],
     ["manriix-power.kicad_pcb", "Board - placed and routed (a few connections left), 4 layers"],
     ["fab/", "JLCPCB files: Gerber zip, BOM, CPL (pick-and-place)"],
+    ["manriix-power_3D.step", "3D CAD model of the assembled board (STEP)"],
+    ["mechanical/", "120 mm fan bracket: STL (print), DXF (laser cut), STEP + assembly"],
+    ["tools/fan_control.py", "Fan thermostat for the Jetson (reads the INA238 temperatures, switches the fan)"],
+    ["mechanical/", "Fan bracket (STEP / STL / DXF), fan assembly STEP, cooling and harness parts list"],
+    ["tools/fan_control.py", "Fan thermostat for the Jetson (reads board temperatures over USB)"],
     ["manriix-power_schematic.pdf", "All schematic pages as a PDF"],
     ["manriix-power_BOM_draft.csv", "Draft bill of materials (" + BOMCOUNT + ")"],
     ["docs/Power-PCB_Design_Guide.pdf, docs/DESIGN_LOG.md", "This guide (PDF and Markdown)"],
@@ -224,6 +230,9 @@ if PCBS["open"]:
     P("<b>Connections still open.</b> The autorouter left %d connections unrouted. They show as ratsnest lines in KiCad: route them by hand (press X on a pad), then re-run DRC. Most are short hops between neighbouring pads of the same net." % sum(n for _, n in PCBS["open"]))
     T(["Net", "Open connections"], [[n, str(c)] for n, c in PCBS["open"][:25]] + ([["(others)", str(sum(c for _, c in PCBS["open"][25:]))]] if len(PCBS["open"]) > 25 else []), [120, 50])
 I("pcb_top.png", "Top side (rendered from the Gerber layers: ENIG pads, green mask, white silkscreen).", 170)
+I("pcb3d_iso.png", "3D model of the assembled board (manriix-power_3D.step), seen from the battery-input corner.", 170)
+I("pcb3d_iso2.png", "3D model from the output side: 12 V / 5 V terminals on the right edge, 24 V and AUX terminals on the bottom edge, Jetson outputs on the top edge.", 170)
+P("<b>3D CAD model.</b> manriix-power_3D.step is the fully assembled board as a STEP solid model, with all 432 parts on it. Open it in FreeCAD, Fusion 360, SolidWorks or Onshape to place the board in the robot's frame and check heights and connector clearances. Most parts use KiCad's library models. The XAL inductors, the USB-C socket and three TI QFN packages use simple body blocks at the datasheet size, so their outlines are correct but not their detail. The tallest parts are the 10 mm power inductors and the 10.5 mm electrolytic capacitors. KiCad's own 3D viewer (View > 3D Viewer) shows the same board.")
 I("pcb_blocks.png", "Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled terminals on the top, bottom and right edges.", 170)
 I("pcb_layers.png", "Copper layers: F.Cu (top), In1.Cu (GND plane), In2.Cu (VBUS plane), B.Cu (bottom).", 170)
 I("pcb_bottom.png", "Bottom side (seen from below).", 170)
@@ -236,6 +245,43 @@ B(["Hot loops: input ceramics to high-side and low-side FETs of each converter s
    "The 3D view in KiCad (View > 3D Viewer) shows connector orientation and clearances."])
 
 
+
+H2("8b. Cooling")
+P("<b>Where the heat comes from.</b> The board itself does not need heatsink fins: every hot part is a surface-mount package that sheds heat into the copper, and the bottom-cooled FET and QFN packages cannot take a clip-on heatsink. What it needs is air moving across the top. The table is an estimate from typical TI efficiency curves and the planned loads (section 4). Measure the real numbers at bring-up with the INA238s.")
+T(["Block", "Output typ / peak", "Loss typical", "Loss peak"], TH["rows"] + [["Whole board", "%.0f / %.0f W out" % (TH["pout_typ"], TH["pout_pk"]), "%.0f W" % TH["tot_typ"], "%.0f W" % TH["tot_pk"]]], [62, 46, 31, 31])
+T(["Cooling", "Board average rise, typical", "Board average rise, peak", "Verdict"], [
+    ["None (still air, open frame)", "%.0f C" % TH["temp"]["nat_typ"], "%.0f C" % TH["temp"]["nat_pk"], "OK for light loads only; hot spots run 20-30 C above the average"],
+    ["One 120 mm fan blowing down", "%.0f C" % TH["temp"]["fan_typ"], "%.0f C" % TH["temp"]["fan_pk"], "Recommended: keeps every part well inside its rating at full load"]], [50, 32, 32, 56])
+P("A 10 C air temperature rise at peak load needs only about %.0f CFM, and a 120 mm fan moves 40-70 CFM, so one fan is plenty even when it's partly blocked. Inside a closed robot body, give the warm air a way out: vents on the side opposite the fan, or the robot's own fan pulling air through." % TH["cfm"])
+I("thermal_map.png", "Estimated losses on the board (orange = typical, red = peak) and the 120 mm fan footprint.", 170)
+P("<b>Fan bracket (new part).</b> A 120 mm, 12 V fan sits on a bracket over the converter area, blowing down onto the board. The bracket bolts to the four corner mounting holes through M3 x %.0f mm hex standoffs, which clears the tallest part (the 18 mm Jetson terminals) by 5 mm. The fan's top is %.0f mm above the board. A finger guard is built into the bracket under the fan. Files are in <b>mechanical/</b>:" % (FAN["standoff"], FAN["fan_top"]))
+B(["fan_bracket_120mm.stl: for 3D printing in PETG or ABS, 3 mm thick. It's %.0f x %.0f mm, so print it on a bed of 230 mm or more, or have it laser-cut." % (FAN["bracket_size"][0], FAN["bracket_size"][1]),
+   "fan_bracket_120mm_outline.dxf: for laser cutting from 3 mm acrylic or 2 mm aluminium. If you use aluminium, bolt it through nylon standoffs, since the board's corner holes are GND.",
+   "fan_bracket_120mm.step and fan_bracket_assembly.step: CAD files. The assembly (bracket, 120 mm fan, 4 standoffs) uses the same coordinates as manriix-power_3D.step, so the two line up when you open them together.",
+   "Hardware: 4 x M3 x 25 mm female-female hex standoffs, 8 x M3 x 6 mm screws, 4 x M4 (or M4.5 self-tapping) fan screws, 1 x 120 x 120 x 25 mm 12 V fan (0.15-0.3 A, 2-wire, ball bearing for a vibrating robot)."])
+I("cool_iso.png", "Board with the fan bracket, fan and standoffs (3D model).", 170)
+I("cool_side.png", "Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so the screw terminals stay reachable.", 170)
+P("<b>Powering and controlling the fan.</b> Wire the fan to J1711 'FANS 12V'. That output is already an eFuse channel, switched by SW_FANS (I/O expander 0x20, port 1 bit 2) and reporting faults on FLT_FANS (expander 0x22, port 1 bit 2). It is <b>on by default</b> at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.")
+P("<b>If the robot body is sealed</b> (no airflow at all), add a second path: mount the board on a 2-3 mm aluminium plate with a 1 mm silicone thermal pad under the converter area (x 44-182 mm). Trim the terminal and lug leads underneath to 1.5 mm and cut the pad around them. This roughly doubles the heat the board can shed without a fan.")
+
+H2("8c. Battery input: connector and wiring")
+P("<b>On the board:</b> J101 (VBAT+) and J102 (VBAT-) are M5 plated through-holes. The battery cable is crimped to M5 ring lugs and bolted through the board. A bolted lug carries the full 30 A with almost no loss, it can't vibrate loose (spring washer), and it costs nothing extra. Within 7 mm of J101 the copper on both sides is VBAT+ only, so a lug, washer or nut can't bridge to GND even if the solder mask gets scratched. The silkscreen shows the torque (M5 2.5 Nm).")
+I("lug_stack.png", "Bolt stack for each battery lug.", 150)
+P("<b>Quick disconnect:</b> fit an <b>XT90</b> pair in the battery cable, not on the board. AMASS rates the XT90 at 40-45 A continuous and the XT60 at 30 A continuous. XT60 is right at this board's 30 A fuse limit, so XT90 gives margin. Put the female (shrouded) half on the battery side so the live pins can't be touched. The XT90 is keyed, so it also prevents reverse connection; the board's reverse-polarity FET is only a backup.")
+I("harness.png", "Recommended battery harness and fan wiring.", 170)
+T(["Item", "Recommended part", "Why"], [
+    ["Main fuse", "30 A MIDI or ANL fuse in a holder, within 150 mm of the BMS", "Protects the cable; the board's 32 A hot-swap breaker protects the board"],
+    ["Switch", "DC-rated isolator or E-stop, 40 A or more", "Cuts power for service and in an emergency"],
+    ["Connector", "XT90 pair (female on the battery side)", "Keyed, quick-disconnect, 40-45 A continuous"],
+    ["Cable", "6 mm2 / 10 AWG silicone, red + black, 1 m or less, twisted", "About 5 C rise at 30 A; flexible for a moving robot"],
+    ["Lugs", "M5 ring lugs for 6 mm2, crimped (not soldered), heat-shrink sleeve", "Crimped lugs survive vibration"],
+    ["Hardware", "M5 x 12 bolt, 2 flat washers, 1 spring washer, nut; 2.0-2.5 N m", "Clamps the lug to the pad without crushing the board"]], [24, 76, 70])
+B(["Order: crimp the lugs, fit the heat-shrink, bolt the lugs on, check polarity with a meter, then plug in the XT90 with the main switch off.",
+   "Tie the cable to the chassis within 50 mm of the board so its weight and vibration don't load the lugs.",
+   "Keep the + and - wires side by side (twisted) all the way from the BMS to the board.",
+   "First power-on: use a bench supply at 24 V with a 2 A limit before connecting the battery. Check that BUS_PG reads good and the input INA238 reads about 24 V.",
+   "The full cooling and harness shopping list is in mechanical/cooling_and_harness_parts.csv.",
+   "In the robot, leave at least 10 mm under the board (the through-hole pins stick out 3.3 mm) and mount it on all five M3 holes (H1-H5)."])
 
 H2("9. Bill of materials")
 P(BOMCOUNT + ". Same data as manriix-power_BOM_draft.csv. The JLCPCB version (fab/manriix-power_BOM_JLCPCB.csv) groups the same parts into %d lines with manufacturer part numbers; JLCPCB's BOM tool fills in the LCSC numbers when you upload it, and you confirm each match (check stock of the LM51772, LM5177 and TPS16630 first)." % JLC_LINES)

@@ -37,6 +37,11 @@ The layout is generated from the schematic by scripts (`tools/` folder): `build_
 ## 3D model
 `manriix-power_3D.step`: the assembled board as a STEP solid (all 432 parts), for FreeCAD / Fusion 360 / SolidWorks / Onshape. The XAL inductors, USB-C socket and three TI QFNs are simple bodies at datasheet size.
 
+## Cooling and battery wiring
+- `mechanical/`: 120 mm fan bracket (STL to print, DXF to laser-cut, STEP), the bracket + fan + standoff assembly (same coordinates as the board STEP) and `cooling_and_harness_parts.csv`.
+- `tools/fan_control.py`: fan thermostat for the Jetson (reads the six INA238 die temperatures over USB, switches J1711 FANS 12V).
+- Battery: M5 ring lugs bolted through J101 (+) / J102 (-), with a 7 mm VBAT+-only copper area around J101. Use an XT90 quick-disconnect and a 30 A fuse in the cable (guide section 8c).
+
 ## JLCPCB order files (`fab/`)
 - `manriix-power_gerbers_JLCPCB.zip`: Gerbers + drill files. Upload to JLCPCB and choose 4 layers, 1.6 mm, 2 oz outer / 1 oz inner, ENIG.
 - `manriix-power_BOM_JLCPCB.csv`: assembly BOM (Comment, Designator, Footprint, LCSC Part #, MPN). JLCPCB matches the LCSC numbers when you upload it; confirm each match.
