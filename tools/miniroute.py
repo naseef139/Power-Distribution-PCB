@@ -137,12 +137,21 @@ def run(b):
         else:
             if math.dist(p1, p2) > mm(120): fail += 1; continue
             d = math.dist(p1, p2)
-            res = route_one(b, idx, net, p1, p2, l1, l2, win=6 if d < mm(20) else 4, G=mm(0.1) if d < mm(20) else mm(0.2))
+            res = route_one(b, idx, net, p1, p2, l1, l2, win=6 if d < mm(20) else 4, G=mm(0.1))
         if not res and "Zone" in (k1, k2) and net not in PLANE:
             d = math.dist(p1, p2)
-            res = route_one(b, idx, net, p1, p2, l1, l2, win=4, G=mm(0.2) if d > mm(20) else mm(0.1))
+            res = route_one(b, idx, net, p1, p2, l1, l2, win=4, G=mm(0.1))
         if not res: fail += 1; continue
         segs, vias = res; ni = b.FindNet(net)
+        okgeo = True                                   # exact clearance check (the grid search is approximate)
+        for layer, pts in segs:
+            pts2 = simplify(pts)
+            for u, v in zip(pts2, pts2[1:]):
+                if u != v and not idx.clear(layer, LineString([u, v]).buffer(mm(W_TR) / 2), net, mm(0.2)): okgeo = False
+        for v in vias:
+            for layer in L:
+                if not idx.clear(layer, Point(*v).buffer(mm(VIA_D) / 2), net, mm(0.2)): okgeo = False
+        if not okgeo: fail += 1; continue
         for layer, pts in segs:
             pts = simplify(pts)
             for u, v in zip(pts, pts[1:]):
