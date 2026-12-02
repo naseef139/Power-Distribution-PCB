@@ -25,6 +25,7 @@ python3 -c "
 import pcbnew, neck
 P='/mnt/user-data/outputs/Power-PCB/manriix-power.kicad_pcb'; b=pcbnew.LoadBoard(P); print('necked', neck.neck(b)); b.Save(P)" 2>&1 | grep necked
 python3 dedup_vias.py 2>&1 | grep removed
+python3 prune.py 2>&1 | grep pruned
 python3 lugzone.py 2>&1 | grep -vE "Warn|leak" | head -1
 python3 drcsum.py 2>&1 | grep -vE "Warn|leak"
 bash fab.sh > /dev/null

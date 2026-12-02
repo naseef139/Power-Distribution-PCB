@@ -119,3 +119,21 @@ ax.text(-28, -12.5, "Only VBAT+ copper is within 7 mm of J101 on both sides, so 
         fontsize=7.5, color=INK2)
 fig.savefig(OUT + "lug_stack.png", dpi=170, bbox_inches="tight"); plt.close(fig)
 print("figures done")
+
+# ---------------------------------------------------------------- MOSFET junction temperatures (estimate)
+T_AMB = 40.0
+def fet(name, part, pkg, p_typ, p_pk, rja_nofan, rja_fan):
+    return [name, part + " (" + pkg + ")", "%.2f / %.2f W" % (p_typ, p_pk), "%.0f C" % (T_AMB + p_typ * rja_nofan),
+            "%.0f C" % (T_AMB + p_pk * rja_nofan), "%.0f C" % (T_AMB + p_pk * rja_fan)]
+def hs(v, i, rds, d, fsw, tsw=20e-9): return i * i * rds * d + 0.5 * v * i * tsw * fsw
+FETS = [
+    fet("Q101 reverse-polarity", "CSD18540Q5B", "SON 5x6", 14 ** 2 * 0.0018 * 1.4, 30 ** 2 * 0.0018 * 1.4, 40, 32),
+    fet("Q102 hot-swap", "CSD19536KTT", "D2PAK", 14 ** 2 * 0.0024 * 1.3, 30 ** 2 * 0.0024 * 1.3, 35, 28),
+    fet("Q201/Q301 Jetson buck high-side", "BSC028N06LS3", "SuperSO8", hs(24, 4, 0.0049, 0.79, 250e3), hs(24, 8, 0.0049, 0.79, 250e3), 40, 25),
+    fet("Q204/Q304 Jetson boost high-side (on)", "BSC028N06LS3", "SuperSO8", 16 * 0.0049, 64 * 0.0049, 40, 25),
+    fet("Q501 12 V sensor high-side", "BSC028N06LS3", "SuperSO8", hs(24, 7, 0.0039, 0.5, 300e3), hs(24, 12, 0.0039, 0.5, 300e3), 40, 25),
+    fet("Q502 12 V sensor low-side", "BSC028N06LS3", "SuperSO8", 49 * 0.0039 * 0.5 + 0.04, 144 * 0.0039 * 0.5 + 0.1, 40, 25),
+    fet("Q401 12 V display high-side", "BSC028N06LS3", "SuperSO8", hs(24, 5, 0.0039, 0.5, 300e3), hs(24, 10, 0.0039, 0.5, 300e3), 40, 25)]
+res["fets"] = FETS; res["t_amb"] = T_AMB
+json.dump(res, open("/tmp/thermal.json", "w"), indent=1)
+for f in FETS: print(f)

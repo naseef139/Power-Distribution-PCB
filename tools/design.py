@@ -553,7 +553,10 @@ def telemetry():
         C(s, "C%d" % (807 + j), "100nF", x - 10, 115, "+3V3", "GND")
     # FLT pull-ups: 4 x 4-resistor arrays
     flts = ["FLT_" + c for c in chans] + ["PG_3V3_DUMMY"]
-    flts += ["PG_3V3_DUMMY"] * ((-len(flts)) % 4)
+    flts = [f for f in flts if f != "PG_3V3_DUMMY"]
+    rest = flts[(len(flts) // 4) * 4:]
+    for k, n in enumerate(rest):                      # leftover pull-ups as single resistors (no half-used arrays)
+        R(s, "R%d" % (830 + k), "10k", 330 + k * 12, 175, n, "+3V3")
     for a in range(len(flts) // 4):
         grp = flts[a * 4:(a + 1) * 4]
         nets = {}

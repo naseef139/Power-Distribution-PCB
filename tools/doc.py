@@ -59,7 +59,7 @@ T(["File", "What it is"], [
     ["manriix-power.kicad_pcb", "Board - placed and routed (a few connections left), 4 layers"],
     ["fab/", "JLCPCB files: Gerber zip, BOM, CPL (pick-and-place)"],
     ["manriix-power_3D.step", "3D CAD model of the assembled board (STEP)"],
-    ["mechanical/", "120 mm fan bracket: STL (print), DXF (laser cut), STEP + assembly"],
+    ["mechanical/", "120 mm fan bracket (STL / DXF / STEP), fan and harness assembly STEP files, cooling and harness parts list"],
     ["tools/fan_control.py", "Fan thermostat for the Jetson (reads the INA238 temperatures, switches the fan)"],
     ["mechanical/", "Fan bracket (STEP / STL / DXF), fan assembly STEP, cooling and harness parts list"],
     ["tools/fan_control.py", "Fan thermostat for the Jetson (reads board temperatures over USB)"],
@@ -269,16 +269,20 @@ T(["Cooling", "Board average rise, typical", "Board average rise, peak", "Verdic
     ["None (still air, open frame)", "%.0f C" % TH["temp"]["nat_typ"], "%.0f C" % TH["temp"]["nat_pk"], "OK for light loads only; hot spots run 20-30 C above the average"],
     ["One 120 mm fan blowing down", "%.0f C" % TH["temp"]["fan_typ"], "%.0f C" % TH["temp"]["fan_pk"], "Recommended: keeps every part well inside its rating at full load"]], [50, 32, 32, 56])
 P("A 10 C air temperature rise at peak load needs only about %.0f CFM, and a 120 mm fan moves 40-70 CFM, so one fan is plenty even when it's partly blocked. Inside a closed robot body, give the warm air a way out: vents on the side opposite the fan, or the robot's own fan pulling air through." % TH["cfm"])
+P("<b>Do the MOSFETs need heatsinks? No.</b> Every MOSFET on this board is a surface-mount power package (SuperSO8 / SON 5x6, and one D2PAK) that cools through its <b>bottom</b> metal pad into the 2 oz copper pours, the thermal vias and the inner planes. A heatsink stuck on top touches only the plastic, which barely conducts heat, so it does almost nothing. The copper area and the air flowing over the board do the cooling. Estimated junction temperatures with the board in %.0f C air (worst case inside the robot):" % TH["t_amb"])
+T(["MOSFET", "Part (package)", "Loss typical / peak", "Tj typical, no fan", "Tj peak, no fan", "Tj peak, with fan"], TH["fets"], [40, 38, 26, 22, 22, 22])
+P("All of them stay far below their 150-175 C rating at typical load, even without the fan. The two input MOSFETs, Q101 and Q102, are the only ones that get warm, and only if the board draws the full 30 A for minutes at a time. The motors don't run through this board, so the realistic draw is 12-15 A, and at that current they stay around 60 C. If you ever run near 30 A for long periods, point a little airflow at the top-left corner (the input area). The INA238 next to the input shunt reads that corner's temperature, and fan_control.py warns at 85 C.")
 I("thermal_map.png", "Estimated losses on the board (orange = typical, red = peak) and the 120 mm fan footprint.", 170)
-P("<b>Fan bracket (new part).</b> A 120 mm, 12 V fan sits on a bracket over the converter area, blowing down onto the board. The bracket bolts to the four corner mounting holes through M3 x %.0f mm hex standoffs, which clears the tallest part (the 18 mm Jetson terminals) by 5 mm. The fan's top is %.0f mm above the board. A finger guard is built into the bracket under the fan. Files are in <b>mechanical/</b>:" % (FAN["standoff"], FAN["fan_top"]))
+P("<b>Fan bracket (new part).</b> A 120 mm, 12 V fan sits on a bracket over the converter area, blowing down onto the board. The bracket bolts to the four corner mounting holes through M3 x %.0f mm hex standoffs, which clears the tallest part (the 10.5 mm electrolytic capacitors) by about 8 mm. The fan's top is %.0f mm above the board. A finger guard is built into the bracket under the fan. Files are in <b>mechanical/</b>:" % (FAN["standoff"], FAN["fan_top"]))
 B(["fan_bracket_120mm.stl: for 3D printing in PETG or ABS, 3 mm thick. It's %.0f x %.0f mm, so print it on a bed of 230 mm or more, or have it laser-cut." % (FAN["bracket_size"][0], FAN["bracket_size"][1]),
    "fan_bracket_120mm_outline.dxf: for laser cutting from 3 mm acrylic or 2 mm aluminium. If you use aluminium, bolt it through nylon standoffs, since the board's corner holes are GND.",
    "fan_bracket_120mm.step and fan_bracket_assembly.step: CAD files. The assembly (bracket, 120 mm fan, 4 standoffs) uses the same coordinates as manriix-power_3D.step, so the two line up when you open them together.",
-   "Hardware: 4 x M3 x 25 mm female-female hex standoffs, 8 x M3 x 6 mm screws, 4 x M4 (or M4.5 self-tapping) fan screws, 1 x 120 x 120 x 25 mm 12 V fan (0.15-0.3 A, 2-wire, ball bearing for a vibrating robot)."])
+   "Hardware: 4 x M3 x 20 mm male-female hex standoffs (they thread through H1-H4 into the board's chassis standoffs), 4 x M3 x 6 mm screws, 4 x M4 (or M4.5 self-tapping) fan screws, 1 x 120 x 120 x 25 mm 12 V fan (0.15-0.3 A, 2-wire, ball bearing for a vibrating robot)."])
+I("fanx_side.png", "Exploded view: one circuit board, four brass standoffs, the grey fan bracket (a 3 mm plastic or aluminium frame with a built-in finger guard, not a second circuit board) and the fan.", 165)
 I("cool_iso.png", "Board with the fan bracket, fan and standoffs (3D model).", 170)
-I("cool_side.png", "Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so every XT30 connector stays reachable.", 170)
+I("cool_side.png", "Side view: the standoffs keep the bracket 20 mm above the board, clear of every part, so every XT30 connector stays reachable.", 170)
 P("<b>Powering and controlling the fan.</b> Plug the fan into the <b>FAN</b> XT30 port (J721, bottom edge). That port has its own 1 A eFuse, switched by SW_FAN (I/O expander 0x20, port 0 bit 2) and reporting faults on FLT_FAN (expander 0x22, port 0 bit 2). It is <b>on by default</b> at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.")
-P("<b>If the robot body is sealed</b> (no airflow at all), add a second path: mount the board on a 2-3 mm aluminium plate with a 1 mm silicone thermal pad under the converter area (x 44-182 mm). Trim the terminal and lug leads underneath to 1.5 mm and cut the pad around them. This roughly doubles the heat the board can shed without a fan.")
+P("<b>If the robot body is sealed</b> (no airflow at all), add a second path: mount the board on a 2-3 mm aluminium plate with a 1 mm silicone thermal pad under the converter area (x 44-182 mm). Trim the connector and lug leads underneath to 1.5 mm and cut the pad around them. This roughly doubles the heat the board can shed without a fan.")
 
 H2("8c. Battery input: connector and wiring")
 P("<b>On the board:</b> J101 (VBAT+) and J102 (VBAT-) are M5 plated through-holes. The battery cable is crimped to M5 ring lugs and bolted through the board. A bolted lug carries the full 30 A with almost no loss, it can't vibrate loose (spring washer), and it costs nothing extra. Within 7 mm of J101 the copper on both sides is VBAT+ only, so a lug, washer or nut can't bridge to GND even if the solder mask gets scratched. The silkscreen shows the torque (M5 2.5 Nm).")
@@ -298,6 +302,26 @@ B(["Order: crimp the lugs, fit the heat-shrink, bolt the lugs on, check polarity
    "First power-on: use a bench supply at 24 V with a 2 A limit before connecting the battery. Check that BUS_PG reads good and the input INA238 reads about 24 V.",
    "The full cooling and harness shopping list is in mechanical/cooling_and_harness_parts.csv.",
    "In the robot, leave at least 10 mm under the board (the through-hole pins stick out 3.3 mm) and mount it on all five M3 holes (H1-H5)."])
+
+H2("8d. Assembly, step by step")
+P("How everything goes together in the robot. The pictures come from the 3D models in mechanical/. Open manriix-power_3D.step, fan_bracket_assembly.step and the assembly_*.step files together in FreeCAD or Fusion 360; they share one coordinate system, so they line up. The grey plate stands in for the robot's chassis.")
+I("full_iso.png", "Finished assembly: battery cable on the M5 lugs (left), XT30 output cables (Jetsons top, 24 V / AUX bottom), 12V-A / 12V-B / 5V into three blade-fuse boxes (right), and the fan wired to the FAN port.", 170)
+T(["Step", "What to do", "Hardware"], [
+    ["1", "Fit five M3 x 10 mm standoffs to the chassis at the board's H1-H5 hole positions (drill template: the board outline DXF or the STEP).", "5 x M3 x 10 mm hex standoffs (nylon if the chassis must stay isolated), 5 x M3 screws under the chassis"],
+    ["2", "Lay the board on the standoffs and screw it down at the centre hole H5 only. H1-H4 get screwed in step 5 through the fan standoffs.", "1 x M3 x 6 mm screw (H5)"],
+    ["3", "Battery: crimp M5 ring lugs on the 6 mm2 red/black pair, fit heat-shrink, bolt them through J101 (+, red) and J102 (-, black), torque to 2.0-2.5 N m. Fit the XT90 (male on this cable). Check polarity with a meter before you plug in.", "2 x M5 x 12 bolts, washers, spring washers, nuts; XT90 pair"],
+    ["4", "Outputs: plug the XT30 cables in. 12V-A, 12V-B and 5V go to their fuse boxes (one per voltage, with a GND bus bar); 19V-1 / 19V-2 go to the Jetsons through a 10 A inline fuse each; 24V-1 / 24V-2 and AUX-1 / AUX-2 go to their devices.", "10 x XT30 male plugs, 1.5 mm2 wire (12 V), 1.0 mm2 (5 V, 24 V, AUX), 3 x blade-fuse boxes"],
+    ["5", "Fan: screw four M3 x 20 mm male-female standoffs down through H1-H4 into the 10 mm standoffs underneath (this also clamps the board), screw the bracket on top, then fix the 120 mm fan to the bracket so it blows down.", "4 x M3 x 20 mm male-female standoffs, 4 x M3 x 6 mm screws, 4 fan screws"],
+    ["6", "Plug the fan's XT30 lead into FAN (bottom edge, right-most). Connect USB-C to Jetson-1 and run tools/fan_control.py.", "XT30 male on the fan lead, USB-C cable"]], [10, 100, 60])
+I("asm1_iso.png", "Step 1 - standoffs on the chassis.", 120)
+I("asm2_iso.png", "Step 2 - board on the standoffs.", 120)
+I("asm3_iso.png", "Step 3 - battery cable bolted to J101 / J102, XT90 quick-disconnect at the end.", 120)
+I("asm4_iso.png", "Step 4 - output cables and the three fuse boxes.", 120)
+I("asm5_iso.png", "Step 5 - fan standoffs, bracket and fan (shown lifted).", 120)
+I("asm6_iso.png", "Step 6 - fan in place and wired to the FAN port.", 120)
+B(["Power-up order: main switch off, plug in the XT90, switch on. The board starts its 3.3 V, then the rails, with the eFuse ports in their power-up state (24 V and FAN on, AUX off).",
+   "Leave at least 30 mm of open space at the board's sides so the fan's air can escape.",
+   "Keep cables away from the fan bracket opening, and tie them down so vibration can't pull on the XT30 plugs."])
 
 H2("9. Bill of materials")
 P(BOMCOUNT + ". Same data as manriix-power_BOM_draft.csv. The JLCPCB version (fab/manriix-power_BOM_JLCPCB.csv) groups the same parts into %d lines with manufacturer part numbers; JLCPCB's BOM tool fills in the LCSC numbers when you upload it, and you confirm each match (check stock of the LM51772, LM5177 and TPS16630 first)." % JLC_LINES)

@@ -12,6 +12,25 @@ b = pcbnew.LoadBoard(PCB)
 import ses_import, widen
 if len(sys.argv) > 1:
     print("placement from session", ses_import.place(b, sys.argv[1]))
+    # parts that replaced a resistor array in the routed session: put pad 1 / pad 2 where the array's pad 1 / pad 8 were
+    import re as _re
+    _ses = open(sys.argv[1]).read()
+    _m = _re.search(r"\(place RN802 (-?[\d.]+) (-?[\d.]+) front(?: (-?[\d.]+))?", _ses)
+    _fps = {f.GetReference(): f for f in b.GetFootprints()}
+    if _m and "R830" in _fps and "RN802" not in _fps:
+        _rn = pcbnew.FootprintLoad("/usr/share/kicad/footprints/Resistor_SMD.pretty", "R_Array_Convex_4x0603")
+        _rn.SetPosition(pcbnew.VECTOR2I(int(float(_m.group(1)) * 100), -int(float(_m.group(2)) * 100)))
+        _rn.SetOrientationDegrees(float(_m.group(3) or 0))
+        _pp = {p.GetNumber(): p.GetPosition() for p in _rn.Pads()}
+        _a, _c = _pp["1"], _pp["8"]
+        _r = _fps["R830"]; _r.SetOrientationDegrees(0); _r.SetPosition(pcbnew.VECTOR2I((_a.x + _c.x) // 2, (_a.y + _c.y) // 2))
+        import math as _math
+        _ang = -_math.degrees(_math.atan2(_c.y - _a.y, _c.x - _a.x))
+        _r.SetOrientationDegrees(_ang)
+        _q = {p.GetNumber(): p.GetPosition() for p in _r.Pads()}
+        if _math.dist((_q["1"].x, _q["1"].y), (_a.x, _a.y)) > _math.dist((_q["1"].x, _q["1"].y), (_c.x, _c.y)):
+            _r.SetOrientationDegrees(_ang + 180)
+        print("R830 placed where RN802 pads 1/8 were")
     print("imported tracks/vias", ses_import.imp(b, sys.argv[1]))
 print("tracks", len(b.GetTracks()))
 CL = json.load(open('/tmp/classes.json'))

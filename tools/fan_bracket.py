@@ -6,7 +6,7 @@ os.makedirs(OUT, exist_ok=True)
 HOLES = [(4.5, 4.5), (191.5, 4.5), (4.5, 151.5), (191.5, 151.5)]   # board corner holes H1-H4 (M3)
 FAN_C = (113.0, 63.0)        # fan centre over the converter area
 FAN = 120.0; FAN_PITCH = 105.0; FAN_T = 25.0
-STANDOFF = 25.0              # M3 x 25 mm hex standoff, clears the 18 mm tall Jetson terminals
+STANDOFF = 20.0              # M3 x 20 mm hex standoff, clears the tallest part (10.5 mm capacitors) by about 8 mm
 PLATE_T = 3.0
 BOARD_TOP = 1.6
 S = lambda x, y: (30.0 + x, -(30.0 + y))        # board -> STEP XY
@@ -43,7 +43,8 @@ def plate2d():
     guard = guard.intersect(cq.Workplane("XY").center(cx, cy).circle(116 / 2 + 0.5).extrude(1.6))
     return p.union(guard)
 
-z0 = BOARD_TOP + STANDOFF
+EXPLODE = float(os.environ.get("EXPLODE", "0"))
+z0 = BOARD_TOP + STANDOFF + EXPLODE
 plate = plate2d().translate((0, 0, z0))
 
 def fan_model():
@@ -60,7 +61,8 @@ def fan_model():
               .center(38, 0).rect(36, 14).extrude(2).rotate((0, 0, 0), (1, 0, 0), 0)
               .translate((0, 0, FAN_T / 2 - 1)))
         blades = bl if blades is None else blades.union(bl)
-    return frame.translate((0, 0, z0 + PLATE_T)), hub.translate((0, 0, z0 + PLATE_T)), blades.translate((0, 0, z0 + PLATE_T))
+    e = EXPLODE * 0.8
+    return frame.translate((0, 0, z0 + PLATE_T + e)), hub.translate((0, 0, z0 + PLATE_T + e)), blades.translate((0, 0, z0 + PLATE_T + e))
 
 def standoff(hx, hy):
     px, py = S(hx, hy)
@@ -69,13 +71,14 @@ def standoff(hx, hy):
 
 frame, hub, blades = fan_model()
 asm = cq.Assembly(name="cooling")
-asm.add(plate, name="fan_bracket", color=cq.Color(0.06, 0.46, 0.43))
+asm.add(plate, name="fan_bracket", color=cq.Color(0.83, 0.84, 0.86))
 asm.add(frame, name="fan_120mm_frame", color=cq.Color(0.20, 0.21, 0.23))
 asm.add(hub, name="fan_hub", color=cq.Color(0.30, 0.31, 0.33))
 asm.add(blades, name="fan_blades", color=cq.Color(0.26, 0.27, 0.29))
 for i, (hx, hy) in enumerate(HOLES):
-    asm.add(standoff(hx, hy), name="standoff_M3x25_%d" % (i + 1), color=cq.Color(0.80, 0.68, 0.35))
-asm.save(OUT + "fan_bracket_assembly.step", "STEP")
+    asm.add(standoff(hx, hy), name="standoff_M3x20_%d" % (i + 1), color=cq.Color(0.80, 0.68, 0.35))
+asm.save(OUT + ("fan_bracket_assembly.step" if not EXPLODE else "fan_bracket_exploded.step"), "STEP")
+if EXPLODE: raise SystemExit
 # printable / cuttable bracket on its own, lying flat at Z = 0
 flat = plate2d()
 cq.exporters.export(flat, OUT + "fan_bracket_120mm.step")
