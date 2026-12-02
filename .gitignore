@@ -7,6 +7,4 @@ _autosave-*
 *.bak
 *-bak
 ~*
-# fabrication outputs are regenerated from the board
-fab/
-*.zip
+# fab/ holds the JLCPCB order files (kept in git so they can be downloaded directly)

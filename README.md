@@ -1,4 +1,6 @@
-# Manriix AMR power distribution board, rev A (draft)
+# Manriix AMR power distribution board, rev A
+
+![Top side](docs/img/pcb_top.png)
 
 Open `manriix-power.kicad_pro` in KiCad. The files were written in KiCad 7 format, and KiCad 10 upgrades them the first time you save.
 
@@ -25,13 +27,20 @@ Connections use net labels. Global labels (VBUS, VOUT_J1, EN_J1, PG_J1, +3V3 and
 ## Verification status
 - Scripted electrical rule check: 0 violations (8 rules), and every symbol pin has a pad on its footprint. See guide section 10.
 - Hot-swap FET SOA, LM5145 loop (70 deg phase margin, 47 deg worst case), TPS54560B (TI example) and LM5164 parts: checked.
-- Still open: LM5177 / LM51772 loop check at bring-up, LCSC numbers, PCB layout.
+- Still open: LM5177 / LM51772 loop check at bring-up; a hand review of the autorouted layout before ordering (see guide section 8).
 
 ## Board
-`manriix-power.kicad_pcb`: 4 layers (F.Cu signal, In1 GND, In2 mixed, B.Cu signal), 1.6 mm, 2 oz outer and 1 oz inner copper, ENIG. There's no outline or parts yet. Use Tools → Update PCB from Schematic once the footprints are final.
+`manriix-power.kicad_pcb`: 220 x 156 mm, 4 layers (F.Cu parts + power pours, In1 solid GND, In2 solid VBUS, B.Cu signals + GND), 1.6 mm, 2 oz outer / 1 oz inner, ENIG. All 432 parts are on the top side. It's placed and routed. Pin 1 (+) of every output terminal is marked on the silkscreen.
+
+The layout is generated from the schematic by scripts (`tools/` folder): `build_pcb.py` (outline, floorplan, placement), `fanout.py` (GND/VBUS plane vias), `route.py` (DSN export for Freerouting), `post.py` (power pours, stitching vias, silkscreen, DRC). Re-run them after a schematic change, or edit the board by hand in KiCad.
+
+## JLCPCB order files (`fab/`)
+- `manriix-power_gerbers_JLCPCB.zip`: Gerbers + drill files. Upload to JLCPCB and choose 4 layers, 1.6 mm, 2 oz outer / 1 oz inner, ENIG.
+- `manriix-power_BOM_JLCPCB.csv`: assembly BOM (Comment, Designator, Footprint, LCSC Part #, MPN). JLCPCB matches the LCSC numbers when you upload it; confirm each match.
+- `manriix-power_CPL_JLCPCB.csv`: pick-and-place positions (mm from the bottom-left corner). Check the rotation preview in JLCPCB before paying.
 
 ## Documents
 - `docs/Power-PCB_Design_Guide.pdf`: full design guide (step log, decisions, calculations, schematics, stackup, floorplan, BOM, open items). The full-size schematic pages are attached at the end.
 - `docs/DESIGN_LOG.md`: the same content in Markdown, with images in `docs/img/`
 - `manriix-power_schematic.pdf`: every schematic page
-- `manriix-power_BOM_draft.csv`: draft BOM (add LCSC numbers here)
+- `manriix-power_BOM_draft.csv`: engineering BOM grouped by value
