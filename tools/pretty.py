@@ -48,6 +48,9 @@ img[inside & mask_m] = GOLD                              # mask openings show EN
 img[inside & silk_m & ~mask_m] = SILK
 img[holes] = np.array([0.12, 0.12, 0.12])
 img[outline] = np.array([0.10, 0.25, 0.18])
+if len(sys.argv) > 4:   # texture output: board area only, transparent outside the outline
+    rgba = np.dstack([img, inside.astype(np.float32)])[y0:y1 + 1, x0:x1 + 1]
+    Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(sys.argv[4])
 # soft shadow
 im = Image.fromarray((img * 255).astype(np.uint8))
 sh = Image.fromarray((inside * 90).astype(np.uint8)).filter(ImageFilter.GaussianBlur(ppm * 1.2))
