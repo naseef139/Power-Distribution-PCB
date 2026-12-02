@@ -8,13 +8,12 @@ POWER = ["VBAT_IN", "VRP", "HS_SNS", "VBUS",
 SHEET = {"J1": "Jetson-1 19 V buck-boost (LM5177)", "J2": "Jetson-2 19 V buck-boost (LM5177)",
          "12VD": "12 V display rail (LM5145)", "12VS": "12 V sensor rail (LM5145)",
          "5V": "5.1 V rail (TPS54560B)", "A": "AUX programmable outputs (2 x LM51772)",
-         "LO": "Load outputs (TPS16630 eFuses)", "IN": "Input protection", "T": "Telemetry and control"}
+         "LO": "Outputs (common ports + eFuses)", "IN": "Input protection", "T": "Telemetry and control"}
 POWER += ["/%s/J%d_%s" % (SHEET["J%d" % i], i, n) for i in (1, 2) for n in ("SW1", "SW2", "LA")]
 POWER += ["/%s/%s_SW" % (SHEET[k], k) for k in ("12VD", "12VS", "5V")]
 POWER += ["/%s/A%d_%s" % (SHEET["A"], i, n) for i in (1, 2) for n in ("SW1", "SW2", "LA", "ISP", "ISN")]
 POWER += ["/%s/OUT_%s" % (SHEET["LO"], c) for c in
-          ("ZLAC1", "ZLAC2", "BUMPER", "SPARE24", "MONF", "MONB", "ZEDLQ", "L1", "HUB", "ROUTER", "FANS",
-           "OAK", "HCSR", "AUX1", "AUX2")]
+          ("24V1", "24V2", "FAN", "AUX1", "AUX2")]
 DRIVE = ["/%s/J%d_%s" % (SHEET["J%d" % i], i, n) for i in (1, 2) for n in ("HO1", "HO2", "LO1", "LO2", "HB1", "HB2", "VCC")]
 DRIVE += ["/%s/%s_%s" % (SHEET[k], k, n) for k in ("12VD", "12VS") for n in ("HO", "LO", "BST", "VCC")]
 DRIVE += ["/%s/A%d_%s" % (SHEET["A"], i, n) for i in (1, 2) for n in ("HO1", "HO2", "LO1", "LO2", "HB1", "HB2", "VCC1", "VCC2")]

@@ -1,12 +1,15 @@
 """Tiny KiCad 7-format schematic generator: places symbols and connects pins with labels."""
 import re, uuid as _uuid
+_UC = 0
 
 KLIB = "/usr/share/kicad/symbols/"
 PROJECT = "manriix-power"
 
 
 def U():
-    return str(_uuid.uuid4())
+    global _UC
+    _UC += 1
+    return str(_uuid.uuid5(_uuid.NAMESPACE_URL, 'manriix-power/%d' % _UC))
 
 
 def _block(text, start):

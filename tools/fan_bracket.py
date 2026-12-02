@@ -3,8 +3,8 @@ Board coordinates: KiCad mm, origin = board top-left, y down. STEP: X = 30 + x, 
 import cadquery as cq, json, math, os
 OUT = "/mnt/user-data/outputs/Power-PCB/mechanical/"
 os.makedirs(OUT, exist_ok=True)
-HOLES = [(4.5, 4.5), (215.5, 4.5), (4.5, 151.5), (211.0, 152.2)]   # board corner holes H1-H4 (M3)
-FAN_C = (115.0, 63.0)        # fan centre over the converter area
+HOLES = [(4.5, 4.5), (191.5, 4.5), (4.5, 151.5), (191.5, 151.5)]   # board corner holes H1-H4 (M3)
+FAN_C = (113.0, 63.0)        # fan centre over the converter area
 FAN = 120.0; FAN_PITCH = 105.0; FAN_T = 25.0
 STANDOFF = 25.0              # M3 x 25 mm hex standoff, clears the 18 mm tall Jetson terminals
 PLATE_T = 3.0

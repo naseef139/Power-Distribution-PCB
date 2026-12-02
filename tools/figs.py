@@ -43,7 +43,7 @@ for i, (t, s) in enumerate(rails):
     box(ax, x, 21, 17.4, 11, t, s, PU, PUE)
     arrow(ax, x + 8.7, 38, x + 8.7, 32)
     arrow(ax, x + 8.7, 21, x + 8.7, 15)
-box(ax, 2, 6, 96, 9, "Load outputs (page 8) + AUX1/AUX2 programmable outputs (page 10, LM51772)", "Jetson x2 | monitors x2 | ZED Link Quad | L1 | USB hub | router | fans | OAK-D | HC-SR04 | ZLAC AUX x2 | bumper | spares 24/12/5 V | AUX1/AUX2 3.3-24 V", TE, TEE)
+box(ax, 2, 6, 96, 9, "Outputs (page 8): XT30 sockets -> external fuse boxes", "19V-1, 19V-2 (Jetsons) | 12V-A, 12V-B, 5V common ports | 24V-1, 24V-2, FAN, AUX-1, AUX-2 on eFuses (AUX 5-24 V over I2C)", TE, TEE)
 ax.text(2, 1.5, "Colours: amber = protection, teal = converters, indigo = monitoring / switched outputs, slate = buses.", fontsize=7.5, color=INK2)
 fig.savefig(OUT + "block.png", dpi=170, bbox_inches="tight"); plt.close(fig)
 

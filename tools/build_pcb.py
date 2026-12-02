@@ -8,7 +8,7 @@ import pcbnew
 OUT = "/mnt/user-data/outputs/Power-PCB"
 PCB = OUT + "/manriix-power.kicad_pcb"
 LIBDIRS = {"manriix": OUT + "/manriix.pretty"}
-W, H = 220.0, 156.0          # board size, mm
+W, H = 196.0, 156.0          # board size, mm
 OX, OY = 30.0, 30.0          # board origin on the sheet
 mm = pcbnew.FromMM
 def P(x, y): return pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
@@ -94,14 +94,11 @@ REG = {   # x0, y0, x1, y1 (board mm)
     "5.1 V rail (TPS54560B)": (144, 114, 182, H),
 }
 # eFuse channel slots: (x0,y0,x1,y1, terminal position/rotation)
-BOT = ["ZLAC1", "ZLAC2", "AUX1", "BUMPER", "SPARE24", "AUX2"]
-RIGHT = ["MONF", "MONB", "ZEDLQ", "L1", "HUB", "ROUTER", "FANS", "OAK", "HCSR"]
+BOT = ["24V1", "AUX1", "24V2", "AUX2", "FAN"]
 SLOT = {}
-for i, ch in enumerate(BOT):
-    x0 = 44 + i * 100 / 6; SLOT[ch] = (x0, 116, x0 + 100 / 6, H, (x0 + 50 / 6 - 2.54, H - 5.4, 0))
-for i, ch in enumerate(RIGHT):
-    y0 = 7 + i * 16; SLOT[ch] = (182, y0, W, y0 + 16, (W - 6.0, y0 + 8 + 2.54, 90))
-
+for i, ch in enumerate(BOT):        # XT30 rotated 180: mating face down, pin 2 is 5 mm to the left of pin 1
+    x0 = 44 + i * 20; SLOT[ch] = (x0, 116, x0 + 20, H, (x0 + 10 + 2.5, H - 8.6, 180))
+COMMON_POS = {"J791": (W - 8.6, 27 - 2.5, 270), "J792": (W - 8.6, 84 - 2.5, 270), "J793": (W - 8.6, 135 - 2.5, 270)}
 A = {}   # anchors: ref -> (x, y, rot)
 A.update({"J101": (10, 16, 0), "J102": (10, 38, 0), "D101": (24, 8, 0), "C101": (32, 8, 0),
           "Q101": (22, 22, 0), "U101": (22, 31, 0), "R101": (31, 23, 90), "R102": (36, 23, 90),
@@ -111,7 +108,7 @@ A.update({"J801": (5, 97, 270), "J802": (5, 140, 270), "U801": (26, 88, 0), "L80
           "U803": (21, 104, 0), "U804": (13, 124, 0), "U805": (24, 124, 0), "U806": (35, 124, 0)})
 for k, (dx, n) in enumerate([(0, 2), (50, 3)]):
     b = 44 + dx
-    A.update({"J%d01" % n: (b + 25 + 2.54, 6.2, 180), "L%d01" % n: (b + 25, 34, 0),
+    A.update({"J%d01" % n: (b + 25 - 2.5, 8.6, 0), "L%d01" % n: (b + 25, 34, 0),
               "Q%d01" % n: (b + 7, 26, 90), "Q%d02" % n: (b + 7, 38, 90),
               "Q%d03" % n: (b + 43, 26, 90), "Q%d04" % n: (b + 43, 38, 90),
               "U%d01" % n: (b + 25, 56, 0), "R%d10" % n: (b + 14, 15, 0), "R%d11" % n: (b + 37, 15, 0)})
@@ -133,7 +130,8 @@ for ch, u in EF.items():
     x0, y0, x1, y1, (tx, ty, tr) = SLOT[ch]
     j = [r for r, p in PARTS.items() if r.startswith('J') and p[4].get('1', ('',))[0] == 'OUT_' + ch][0]
     A[j] = (tx, ty, tr)
-    A[u] = ((x0 + x1) / 2, y0 + 12, 0) if ch in BOT else (x0 + 9, (y0 + y1) / 2, 0)
+    A[u] = ((x0 + x1) / 2, y0 + 10, 0)
+A.update(COMMON_POS)
 INA = {"U810": "R101", "U811": "R211", "U812": "R311", "U813": "R410", "U814": "R510", "U815": "R607"}
 INA_C = {"U81%d" % i: "C81%d" % (i + 1) for i in range(6)}
 
@@ -148,7 +146,7 @@ CH_OF = {}
 for ch, u in EF.items():
     un = {v[0] for k, v in PARTS[u][4].items() if k not in ("1", "2", "5")} - GLOBAL - {"GND", "NC"}
     for ref, p in PARTS.items():
-        if p[3].startswith("Load outputs") and (ref == u or un & {v[0] for v in p[4].values()}
+        if p[3].startswith("Outputs") and (ref == u or un & {v[0] for v in p[4].values()}
                                                 or int(re.sub(r"\D", "", ref)) // 10 == int(u[1:]) // 10):
             CH_OF[ref] = ch
 def region(ref):
@@ -236,11 +234,8 @@ def text(s, x, y, size=1.2, layer=pcbnew.F_SilkS, rot=0, bold=False):
     t = pcbnew.PCB_TEXT(board); t.SetText(s); t.SetPosition(P(x, y)); t.SetLayer(layer)
     t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size))); t.SetTextThickness(mm(size * (0.2 if bold else 0.14)))
     t.SetTextAngleDegrees(rot); board.Add(t)
-LABEL = {"ZLAC1": "ZLAC-1 24V", "ZLAC2": "ZLAC-2 24V", "AUX1": "AUX-1 5-24V", "BUMPER": "BUMPER 24V",
-         "SPARE24": "SPARE 24V", "AUX2": "AUX-2 5-24V", "MONF": "MON-F 12V", "MONB": "MON-B 12V",
-         "ZEDLQ": "ZED/LQ 12V", "L1": "LIDAR 12V", "HUB": "USB HUB 12V", "ROUTER": "ROUTER 12V",
-         "FANS": "FANS 12V", "OAK": "OAK-D 5V", "HCSR": "HC-SR04 5V"}
-json.dump({"slots": {k: v[:4] for k, v in SLOT.items()}, "label": LABEL, "regions": REG,
+LABEL = {"24V1": "24V-1 6A", "24V2": "24V-2 6A", "AUX1": "AUX-1 5-24V", "AUX2": "AUX-2 5-24V", "FAN": "FAN 12V"}
+json.dump({"slots": {k: v[:4] for k, v in SLOT.items()}, "label": LABEL, "common": COMMON_POS, "regions": REG,
            "anchors": A, "W": W, "H": H, "OX": OX, "OY": OY}, open('/tmp/floor.json', 'w'))
 board.Save(PCB)
 print("placed", len(placed), "of", len(PARTS))

@@ -34,6 +34,7 @@ MPN = {  # value prefix -> (manufacturer, MPN, note)
 CONN = {"MKDS-1,5": ("Phoenix Contact", "MKDS 1,5/2-5,08 (1715721)", "JLC clone OK: 2P 5.08 mm screw terminal, >= 10 A"),
         "MKDS-3": ("Phoenix Contact", "MKDS 3/2-5,08 (1711026)", "JLC clone OK: 2P 5.08 mm screw terminal, >= 16 A"),
         "USB_C": ("HCTL", "HC-TYPE-C-16P-01A", ""),
+        "XT30PW-F": ("AMASS", "XT30PW-F", "Female board-mount XT30, 15 A continuous"),
         "JST_GH": ("JST", "SM04B-GHS-TB(LF)(SN)", "")}
 
 board = pcbnew.LoadBoard(OUT + "/manriix-power.kicad_pcb")

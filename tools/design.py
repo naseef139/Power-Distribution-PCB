@@ -13,7 +13,7 @@ FP = dict(
     c1210="Capacitor_SMD:C_1210_3225Metric", cp10="Capacitor_SMD:CP_Elec_10x10.5",
     smc="Diode_SMD:D_SMC", smb="Diode_SMD:D_SMB", son="Package_TO_SOT_SMD:TDSON-8-1",
     d2pak="Package_TO_SOT_SMD:TO-263-2", m5="MountingHole:MountingHole_5.3mm_M5_Pad_Via",
-    tb2="TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal",
+    tb2="Connector_AMASS:AMASS_XT30PW-F_1x02_P2.50mm_Horizontal",
 )
 
 # ---------- custom symbols (pinouts from TI datasheets) ----------
@@ -427,15 +427,13 @@ def fmtk(v):
 GROUPS = {  # source net: (UV V, OV V)
     "VBUS": (18.0, 31.0), "VOUT_12VD": (10.0, 14.0), "VOUT_12VS": (10.0, 14.0), "VOUT_5V": (4.6, 5.6),
     "VOUT_AUX1_PRE": (4.6, 25.5), "VOUT_AUX2_PRE": (4.6, 25.5)}
-CHANNELS = [  # name, source, current limit A, default on?, load
-    ("ZLAC1", "VBUS", 2.0, True, "ZLAC8030D #1 AUX+"), ("ZLAC2", "VBUS", 2.0, True, "ZLAC8030D #2 AUX+"),
-    ("BUMPER", "VBUS", 2.0, True, "Bumper NC loop"), ("SPARE24", "VBUS", 5.0, False, "Spare 24 V"),
-    ("MONF", "VOUT_12VD", 5.0, True, "Monitor front"), ("MONB", "VOUT_12VD", 5.0, True, "Monitor back"),
-    ("ZEDLQ", "VOUT_12VS", 3.0, True, "ZED Link Quad J10"), ("L1", "VOUT_12VS", 2.0, True, "Unitree L1"),
-    ("HUB", "VOUT_12VS", 3.0, True, "USB3 hub"), ("ROUTER", "VOUT_12VS", 2.0, True, "Router"),
-    ("FANS", "VOUT_12VS", 1.0, True, "Fans x2"), ("OAK", "VOUT_5V", 3.0, True, "OAK-D Pro W"),
-    ("HCSR", "VOUT_5V", 2.0, True, "HC-SR04 x6"), ("AUX1", "VOUT_AUX1_PRE", 5.0, False, "AUX1 5-24 V"),
-    ("AUX2", "VOUT_AUX2_PRE", 5.0, False, "AUX2 5-24 V")]
+CHANNELS = [  # name, source, current limit A, default on?, load   (eFuse-protected ports only)
+    ("24V1", "VBUS", 6.0, True, "24V-1 out (battery bus)"), ("24V2", "VBUS", 6.0, True, "24V-2 out (battery bus)"),
+    ("FAN", "VOUT_12VS", 1.0, True, "Cooling fan 12 V"),
+    ("AUX1", "VOUT_AUX1_PRE", 5.0, False, "AUX1 5-24 V"), ("AUX2", "VOUT_AUX2_PRE", 5.0, False, "AUX2 5-24 V")]
+COMMON = [  # common (rail-direct) ports: ref, net, label   -> external fuse box per voltage
+    ("J791", "VOUT_12VD", "12V-A out (12 V display rail, 10 A)"), ("J792", "VOUT_12VS", "12V-B out (12 V sensor rail, 12 A)"),
+    ("J793", "VOUT_5V", "5V out (5.1 V rail, 5 A)")]
 FUSE_ROWS = []
 
 
@@ -448,11 +446,14 @@ def divider(uv, ov, r3=10e3):
 
 
 def load_outputs():
-    s = new_sheet("Load outputs (TPS16630 eFuses)", "load_outputs.kicad_sch", "8", 700)
+    s = new_sheet("Outputs (common ports + eFuses)", "load_outputs.kicad_sch", "8", 700)
     s.size = "A2"
     s.globals |= {"+3V3"} | set(GROUPS)
+    for k, (ref, net, lab) in enumerate(COMMON):
+        s.part("Connector_Generic:Conn_01x02", ref, lab, 70 + k * 70, 260, {"1": net, "2": "GND"},
+               fp="Connector_AMASS:AMASS_XT30PW-F_1x02_P2.50mm_Horizontal")
     for i, (name, src, ilim, on, load) in enumerate(CHANNELS):
-        b = 700 + i * 10 if i < 9 else 1700 + (i - 9) * 10   # refs 700-789, then 1700+
+        b = 700 + i * 10
         col, row = i % 5, i // 5
         x, y = 25 + col * 112, 35 + row * 112
         en, flt, out = "SW_" + name, "FLT_" + name, "OUT_" + name
@@ -474,21 +475,21 @@ def load_outputs():
         C(s, "C%d" % (b + 2), "100nF 50V", x + 28, y + 60, src, "GND", fp=FP["c0805"])
         R(s, "R%d" % (b + 5), "100k" + (" (default ON)" if on else " (default OFF)"), x + 42, y + 60, en, "+3V3" if on else "GND")
         s.part("Connector_Generic:Conn_01x02", "J%d" % (b + 1), load, x + 95, y + 30, {"1": out, "2": "GND"},
-               fp="TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal")
+               fp="Connector_AMASS:AMASS_XT30PW-F_1x02_P2.50mm_Horizontal")
         FUSE_ROWS.append([name, load, src, "%.1f A" % (18 / (rilim / 1e3)), fmtk(rilim), "%.1f / %.1f V" % (uva, ova),
                           "%s / %s / 10.0k" % (fmtk(r1), fmtk(r2)), "ON" if on else "OFF"])
     s.text(NOTES_EF, 25, 375, size=1.8)
     return s
 
 
-NOTES_EF = """DESIGN NOTES - load outputs: one TPS16630 eFuse (4.5-60 V, 0.6-6 A, adjustable UVLO + OVP cut-off) per load, 15 channels.
-Current limit I_OL = 18 / R_ILIM(kOhm) +/-7 %, fast trip at 2 x I_OL.  dVdT 22 nF: t = 20.8e3 x VIN x C -> 11 ms at 24 V, 5.5 ms at 12 V, 2.3 ms at 5 V.
-UVLO/OVP divider R1-R2-R3 (R3 = 10k): UV = 1.2 V x Rtot / (R2 + R3), OV = 1.2 V x Rtot / R3.  MODE to GND = auto-retry (648 ms) after overload / thermal fault.
-SHDN = SW_<name>: 100k pull-up to +3V3 = ON at power-up (MCU pulls low to switch the load off / power-cycle it); SPARE24, AUX1, AUX2 pulled DOWN = OFF until firmware enables.
-FLT_<name> (open drain, active low) -> I/O expander on page 9.  IMON and PGOOD unused (rail current from INA238s).
-Jetson 19 V outputs are NOT on eFuses (7-8 A > 6 A max): they use the LM5177 hiccup limit, the EN_J1/EN_J2 lines and the INA238 shunts on pages 3-4.
-AUX outputs: TPS1663 needs >= 4.5 V, so the AUX range through the eFuse is 5-24 V (OVP 25.5 V). A 3.3 V device uses 5 V + its own regulator.
-FOOTPRINT: import TI RGE0024 (VQFN-24, 4 x 4 mm) and check the exposed-pad size before layout."""
+NOTES_EF = """DESIGN NOTES - outputs. All output connectors are AMASS XT30PW-F (female, board mount, keyed, 15 A continuous).
+COMMON PORTS (no eFuse, straight from the rail): 12V-A = 12 V display rail (10 A), 12V-B = 12 V sensor rail (12 A), 5V = 5.1 V rail (5 A),
+plus 19V-1 / 19V-2 on the Jetson sheets (8 A). Each feeds an external blade-fuse box; size each device fuse for that device.
+The rail converter's current limit (hiccup) and the INA238 on each rail protect and monitor the cable from the board to the fuse box.
+eFuse PORTS (TPS16630, 4.5-60 V, 31 mOhm, I_OL = 18 / R_ILIM(kOhm) +/-7 %): 24V-1 / 24V-2 from the battery bus (6 A each: the bus itself
+is only limited by the 32 A hot-swap, so these ports must be eFused), FAN (12 V, 1 A, ON at power-up), AUX1 / AUX2 (5-24 V, OFF until enabled).
+dVdT 22 nF. UVLO/OVP divider R1-R2-R3 (R3 = 10k). MODE to GND = auto-retry. SW_<name> 100k pull-up = ON / pull-down = OFF at power-up.
+FLT_<name> (open drain, active low) -> I/O expander 0x22 on page 9."""
 
 
 # ================= Sheet 9: telemetry and control =================
@@ -538,9 +539,9 @@ def telemetry():
     s.part("Connector_Generic:Conn_01x04", "J802", "I2C ext (3V3 SDA SCL GND)", 255, 175,
            {"1": "+3V3", "2": "I2C_SDA", "3": "I2C_SCL", "4": "GND"}, fp="Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal")
     # --- TCA9535 I/O expanders ---
-    exp1 = ["SW_" + c for c in chans] + ["NC"]                      # 0x20: eFuse switches (outputs)
+    exp1 = ["SW_" + c for c in chans] + ["NC"] * (16 - len(chans))   # 0x20: eFuse switches (outputs)
     exp2 = ["EN_" + r for r in rails] + ["NC"] + ["PG_" + r for r in rails] + ["BUS_PG"]   # 0x21: rail EN out, PG in
-    exp3 = ["FLT_" + c for c in chans] + ["PG_3V3"]                 # 0x22: eFuse faults (inputs)
+    exp3 = ["FLT_" + c for c in chans] + ["PG_3V3"] + ["NC"] * (15 - len(chans))   # 0x22: eFuse faults (inputs)
     ports = ["4", "5", "6", "7", "8", "9", "10", "11", "13", "14", "15", "16", "17", "18", "19", "20"]
     for j, (pins, addr, intn) in enumerate([(exp1, (0, 0, 0), "EXP_INT1"), (exp2, (0, 0, 1), "EXP_INT2"), (exp3, (0, 1, 0), "EXP_INT3")]):
         x = 320 + j * 85
@@ -552,7 +553,8 @@ def telemetry():
         C(s, "C%d" % (807 + j), "100nF", x - 10, 115, "+3V3", "GND")
     # FLT pull-ups: 4 x 4-resistor arrays
     flts = ["FLT_" + c for c in chans] + ["PG_3V3_DUMMY"]
-    for a in range(4):
+    flts += ["PG_3V3_DUMMY"] * ((-len(flts)) % 4)
+    for a in range(len(flts) // 4):
         grp = flts[a * 4:(a + 1) * 4]
         nets = {}
         for i, n in enumerate(grp):

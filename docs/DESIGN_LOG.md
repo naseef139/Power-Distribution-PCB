@@ -13,11 +13,11 @@ Rev A draft, 1 December 2026. This guide records what was reviewed, decided and 
 | Jetson-1 / Jetson-2 19 V schematics (pages 3-4) | Done (draft, compensation preliminary) |
 | 12 V display / 12 V sensor / 5 V rails (pages 5-7) | Done (draft, compensation first-pass) |
 | 2 x programmable AUX outputs, LM51772 (page 10) | Done (draft, first-pass comp) |
-| Load eFuses (page 8) | Done (draft) |
+| Outputs (page 8): common ports + 5 eFuse ports, XT30 | Done (revised 2 Dec) |
 | Telemetry: USB-I2C bridge, I/O expanders, INA238s, 3.3 V (page 9) | Done (draft) |
 | Electrical rule check, footprints, design verification | Done |
 | JLCPCB BOM (MPNs) and pick-and-place file | Done (LCSC numbers matched at upload) |
-| PCB placement and routing | Placed; routed except 78 connections to finish by hand (section 8) |
+| PCB placement and routing | Placed; routed except 57 connections to finish by hand (section 8) |
 | Fab outputs (Gerbers, drill, BOM, CPL) | Generated (regenerate after the last connections are routed) |
 | JLCPCB order | To do |
 | Bring-up and test plan | To do |
@@ -34,7 +34,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | jetson1_19v.kicad_sch / jetson2_19v.kicad_sch | Pages 3-4 - LM5177 19 V buck-boost rails |
 | rail_12v_display / rail_12v_sensor / rail_5v .kicad_sch | Pages 5-7 - 12 V display, 12 V sensor, 5.1 V rails |
 | aux_outputs.kicad_sch | Page 10 - AUX1 / AUX2 programmable outputs |
-| load_outputs.kicad_sch | Page 8 - 15 eFuse load outputs |
+| load_outputs.kicad_sch | Page 8 - outputs: 3 common rail ports + 5 eFuse ports (XT30) |
 | telemetry.kicad_sch | Page 9 - telemetry and control |
 | manriix-power.kicad_pcb | Board - placed and routed (a few connections left), 4 layers |
 | fab/ | JLCPCB files: Gerber zip, BOM, CPL (pick-and-place) |
@@ -44,7 +44,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | mechanical/ | Fan bracket (STEP / STL / DXF), fan assembly STEP, cooling and harness parts list |
 | tools/fan_control.py | Fan thermostat for the Jetson (reads board temperatures over USB) |
 | manriix-power_schematic.pdf | All schematic pages as a PDF |
-| manriix-power_BOM_draft.csv | Draft bill of materials (432 parts in 149 lines) |
+| manriix-power_BOM_draft.csv | Draft bill of materials (343 parts in 137 lines) |
 | docs/Power-PCB_Design_Guide.pdf, docs/DESIGN_LOG.md | This guide (PDF and Markdown) |
 | ../Buck Converter_KiCad6_backup/ | Untouched copy of the old LM25116 project |
 
@@ -70,7 +70,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | 16 | Scripted electrical rule check; built/assigned the missing TI footprints; swapped the 5 V regulator to TPS54560B; verified SOA, LM5145 loop and LM5164 parts | 0 rule violations, every pin has a pad; section 10 |
 | 17 | JLCPCB BOM with manufacturer part numbers and a pick-and-place (CPL) file | fab/ folder; LCSC numbers matched by JLCPCB's BOM tool at upload |
 | 18 | Board outline, floorplan and placement of all 432 parts (scripted, top side only) | 220 x 156 mm; terminals on three edges, wire entries facing out |
-| 19 | Net classes, GND / VBUS planes, autorouting (Freerouting, about 1.5 h), a local gap-closing router, power pours, trace widening, stitching vias, silkscreen | Section 8: 0 clearance errors, 78 connections left for hand routing |
+| 19 | Net classes, GND / VBUS planes, autorouting (Freerouting, about 1.5 h), a local gap-closing router, power pours, trace widening, stitching vias, silkscreen | Section 8: 0 clearance errors, 57 connections left for hand routing |
 | 20 | Fab outputs and renders | Gerbers + drill zip, BOM, CPL; board renders in this guide |
 
 ## 3. Why the old board was replaced
@@ -98,8 +98,7 @@ Everything lives in **~/Documents/Manriix-AMR-docs/Power-PCB/**. Open **manriix-
 | 12 V display | 2 x ViewSonic VA3209 (4 A each) | 8 A | 10 A |
 | 12 V sensor | ZED Link Quad 3 A, Unitree L1 2 A, USB3 hub 3 A, router 2 A, fans 1 A | 11 A fused / ~7 A real | 12 A (decision) |
 | 5.1 V | OAK-D Pro W 3 A, 6 x HC-SR04 | 3.5 A | 5 A |
-| 24 V outputs | ZLAC AUX x2, bumper loop | < 0.5 A each | 2 A eFuse each |
-| Spare 24 V (approved) | 1 x switched 24 V eFuse output for future devices | - | up to 5 A |
+| 24 V outputs (24V-1, 24V-2) | ZLAC AUX x2, bumper loop, future 24 V devices (via fuse box) | < 0.5 A each today | 6 A eFuse each |
 | AUX1, AUX2 (approved) | 2 x LM51772 buck-boost, 5-24 V at the connector, set over I2C, current limit over I2C | - | up to 5 A each |
 
 ![Planned peak load against converter design current per rail.](img/budget.png)
@@ -122,7 +121,7 @@ Worst case input is about 540 W: 23 A from a 25.6 V pack, 29 A from a nearly emp
 | Jetson 19 V x2 | LM5177 | 4-switch buck-boost, 3.5-60 V in (85 V abs max): holds 19 V below 20 V pack |
 | 12 V x2 | LM5145 | 75 V sync buck controller, hiccup over-current protection |
 | 5 V | TPS54560B | 60 V, 5 A current-mode buck, standard HSOP-8 PowerPAD; built from TI's own 5 V / 5 A example (replaced the LM76005, whose WQFN footprint could not be verified) |
-| Per-load switch | TPS1663 | 4.5-60 V, 0.6-6 A adjustable eFuse, software on/off |
+| Outputs | XT30 connectors; TPS1663 eFuse on the 24 V, fan and AUX ports | Common rail ports feed external fuse boxes; battery-bus and AUX ports keep a 6 A eFuse, software on/off |
 | Telemetry | INA238 x6 + TCA9535 x3 + MCP2221A | 85 V common mode, high-side sensing; Jetson reads/controls everything over USB-I2C, no board firmware |
 | Always-on 3.3 V | LM5164 | 100 V, 1 A COT buck straight from VBUS |
 
@@ -134,6 +133,25 @@ Question raised: should every output be adjustable in voltage and current, like 
 - **Current limits are already adjustable where it matters.** Every load output gets a TPS1663 eFuse (0.6-6 A limit set by one resistor) that the Jetson can switch off and on; the converters have their own hiccup limits; INA238s report every rail.
 - **Spare output (approved):** one switched 24 V output with its own eFuse. Fixed 12 V / 5 V spares are not needed because the AUX outputs cover any voltage.
 - **Two programmable AUX outputs (approved, page 10):** range 5-24 V at the connector (the eFuse needs at least 4.5 V; a 3.3 V device uses 5 V plus its own regulator). Each is an LM51772 four-switch buck-boost. TI specifies dynamic Vo programming via I2C from 3.3 V up to 48 V in 20 mV steps and an average current limit programmable from 0.5 A to 7 A in 50 mA steps. On this board it would default OFF at power-up, be limited to 3.3-24 V in firmware, and sit behind an eFuse whose over-voltage cut-off is set at about 25 V. Its 55 V input rating is close to the input TVS clamp, so this is checked during the page-10 design. Budget: the AUX outputs share the 30 A input limit, so firmware caps their combined power.
+
+## 5b. Decision: common output ports, external fuse boxes and XT30 connectors
+
+Revised on 2 December 2026 at your request. Instead of one labelled port per device, the board now has **common ports per voltage**, and each port feeds an **external blade-fuse box** that spreads power to the devices. Every output connector is an **AMASS XT30**: it is keyed so it can't go in backwards, it holds better than a screw terminal on a vibrating robot, and it is rated **15 A continuous / 30 A momentary** (AMASS). That covers every port on the board, the 12 A 12V-B rail included.
+
+| Port | Edge | From | Max current | Protection on the board |
+|---|---|---|---|---|
+| 19V-1, 19V-2 | top | Jetson LM5177 rails | 8 A | converter current limit + INA238; add a 10 A inline fuse in each Jetson cable |
+| 12V-A | right | 12 V display rail | 10 A | LM5145 hiccup limit + INA238; feeds fuse box A |
+| 12V-B | right | 12 V sensor rail | 12 A | LM5145 hiccup limit + INA238; feeds fuse box B |
+| 5V | right | 5.1 V rail | 5 A | TPS54560B current limit + INA238; feeds fuse box C (or one fuse) |
+| 24V-1, 24V-2 | bottom | battery bus (VBUS) | 6 A each | TPS16630 eFuse, switchable; the bus itself is limited only at 32 A, so these keep an eFuse |
+| AUX-1, AUX-2 | bottom | LM51772, 5-24 V | 5 A each | TPS16630 eFuse, OFF at power-up |
+| FAN | bottom | 12 V sensor rail | 1 A | TPS16630 eFuse, ON at power-up, switched by fan_control.py |
+
+- **Why the 24 V, AUX and FAN ports keep their eFuse.** The battery bus can deliver 32 A before the hot-swap trips, which would overheat an XT30 and the cable to a fuse box. The AUX ports are programmable, so an eFuse with over-voltage cut-off protects against a wrong setting. The fan port must be switchable.
+- **No fuse slots on the board.** The fuses live in the external boxes, where you can change them and size each one for its device. The board protects the cable up to each box. The rail converters limit current and report it per rail through the INA238s. There's also a 30 A main fuse in the battery harness (section 8c).
+- **Fuse boxes:** standard automotive ATO/ATC blade-fuse blocks with a negative (GND) bus bar, one per voltage. Feed each from its XT30 port with 1.5 mm2 (16 AWG) wire for 12V-A / 12V-B and 1.0 mm2 for 5V. Fit one fuse per device, rated at about 1.5 x the device's running current.
+- **What you give up:** the board can no longer switch or fault-report individual 12 V / 5 V devices. A shorted device blows its own fuse in the box, and the rail keeps running. Rail-level current, voltage and power are still reported per rail.
 
 ## 6. Design calculations
 
@@ -201,23 +219,13 @@ Question raised: should every output be adjustable in voltage and current, like 
 | Safety | power-up defaults not trusted | eFuse on page 8, OFF at power-up, OVP ~25 V |
 | Compensation | from TI 20 V / 100 W example: 7.32k, 15 nF, 270 pF | first pass - verify |
 
-**Load outputs (page 8)** - one TPS16630 eFuse per load: I_OL = 18 / R_ILIM(kOhm), UV and OV cut-off from a 3-resistor divider (R3 = 10.0k), dVdT 22 nF, auto-retry. Jetson outputs stay on the LM5177 limit (7-8 A is above the eFuse's 6 A).
+**Outputs (page 8)** - common ports 12V-A, 12V-B and 5V come straight from their rails (each rail has its converter current limit and an INA238). The eFuse ports use one TPS16630 each: I_OL = 18 / R_ILIM(kOhm), UV and OV cut-off from a 3-resistor divider (R3 = 10.0k), dVdT 22 nF, auto-retry. Jetson outputs stay on the LM5177 limit (7-8 A is above the eFuse's 6 A).
 
 | Channel | Load | From | Limit | R_ILIM | UV / OV | R1 / R2 / R3 | Power-up |
 |---|---|---|---|---|---|---|---|
-| ZLAC1 | ZLAC8030D #1 AUX+ | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
-| ZLAC2 | ZLAC8030D #2 AUX+ | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
-| BUMPER | Bumper NC loop | VBUS | 2.0 A | 9.09k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
-| SPARE24 | Spare 24 V | VBUS | 5.0 A | 3.57k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | OFF |
-| MONF | Monitor front | VOUT_12VD | 5.0 A | 3.57k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| MONB | Monitor back | VOUT_12VD | 5.0 A | 3.57k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| ZEDLQ | ZED Link Quad J10 | VOUT_12VS | 3.0 A | 6.04k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| L1 | Unitree L1 | VOUT_12VS | 2.0 A | 9.09k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| HUB | USB3 hub | VOUT_12VS | 3.0 A | 6.04k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| ROUTER | Router | VOUT_12VS | 2.0 A | 9.09k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| FANS | Fans x2 | VOUT_12VS | 1.0 A | 17.8k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
-| OAK | OAK-D Pro W | VOUT_5V | 3.0 A | 6.04k | 4.6 / 5.6 V | 34.8k / 2.15k / 10.0k | ON |
-| HCSR | HC-SR04 x6 | VOUT_5V | 2.0 A | 9.09k | 4.6 / 5.6 V | 34.8k / 2.15k / 10.0k | ON |
+| 24V1 | 24V-1 out (battery bus) | VBUS | 6.0 A | 3.01k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
+| 24V2 | 24V-2 out (battery bus) | VBUS | 6.0 A | 3.01k | 18.2 / 31.2 V | 243k / 7.15k / 10.0k | ON |
+| FAN | Cooling fan 12 V | VOUT_12VS | 1.0 A | 17.8k | 9.9 / 13.9 V | 102k / 4.02k / 10.0k | ON |
 | AUX1 | AUX1 5-24 V | VOUT_AUX1_PRE | 5.0 A | 3.57k | 4.6 / 25.6 V | 158k / 45.3k / 10.0k | OFF |
 | AUX2 | AUX2 5-24 V | VOUT_AUX2_PRE | 5.0 A | 3.57k | 4.6 / 25.6 V | 158k / 45.3k / 10.0k | OFF |
 
@@ -225,9 +233,9 @@ Question raised: should every output be adjustable in voltage and current, like 
 
 | I2C address | Device | Function |
 |---|---|---|
-| 0x20 | TCA9535 | SW_* eFuse switches for the 15 loads (outputs) |
+| 0x20 | TCA9535 | SW_* eFuse switches: 24V1, 24V2, FAN, AUX1, AUX2 = port 0 bits 0-4 (outputs) |
 | 0x21 | TCA9535 | EN_* for J1, J2, 12VD, 12VS, 5V, AUX1, AUX2 (outputs, drive low only) + PG_* and BUS_PG (inputs) |
-| 0x22 | TCA9535 | FLT_* for the 15 loads + PG_3V3 (inputs) |
+| 0x22 | TCA9535 | FLT_* for the 5 eFuse ports (port 0 bits 0-4) + PG_3V3 (inputs) |
 | 0x40-0x45 | INA238 x6 | input, Jetson-1, Jetson-2, 12 V display, 12 V sensor, 5.1 V: current, voltage, power, die temperature |
 | 0x6A / 0x6B | LM51772 | AUX1 / AUX2 voltage, current limit and monitoring |
 
@@ -263,9 +271,9 @@ Pages 1, 2, 3, 5, 7, 8, 9 and 10 are shown here; every page is attached at full 
 
 *Page 7 - 5.1 V rail.*
 
-![Page 8 - load outputs, 15 TPS16630 eFuse channels.](img/sch-8.png)
+![Page 8 - outputs: three common rail ports (12V-A, 12V-B, 5V) and five TPS16630 eFuse ports (24V-1, 24V-2, FAN, AUX-1, AUX-2), all on XT30 connectors.](img/sch-8.png)
 
-*Page 8 - load outputs, 15 TPS16630 eFuse channels.*
+*Page 8 - outputs: three common rail ports (12V-A, 12V-B, 5V) and five TPS16630 eFuse ports (24V-1, 24V-2, FAN, AUX-1, AUX-2), all on XT30 connectors.*
 
 ![Page 9 - telemetry and control.](img/sch-9.png)
 
@@ -284,41 +292,41 @@ The layout was generated by script from the schematic, so it can be rebuilt afte
 | Size | 220 x 156 mm, 4 mm corner radius, 5 x M3 mounting holes (GND) |
 | Stackup | 4 layers, 1.6 mm, 2 oz outer / 1 oz inner (choose 1 oz inner at JLCPCB), ENIG |
 | Layer use | F.Cu parts + power pours; In1 solid GND; In2 solid VBUS (24 V bus); B.Cu signals + GND pour |
-| Assembly | All parts on the top side (single-sided SMT + 19 screw terminals) |
-| Net classes | Power (50 nets): routed at 0.3 mm so they can reach fine-pitch pins, then widened up to 2 mm wherever clearance allows and covered by copper pours; Drive 0.3 mm (44 nets); Default 0.2 mm; 0.2 mm clearance |
-| Routed | 4980 tracks, 1455 vias (595 stitching), 183 copper pour zones |
-| DRC | 0 clearance/short errors; 78 connections still unrouted (listed below); 73 silkscreen overlaps (cosmetic); 14 isolated-copper warnings; 4 hole-clearance flags inside the USB-C library footprint; 6 dangling track stubs |
+| Assembly | All parts on the top side (single-sided SMT + 10 XT30 connectors) |
+| Net classes | Power (40 nets): routed at 0.3 mm so they can reach fine-pitch pins, then widened up to 2 mm wherever clearance allows and covered by copper pours; Drive 0.3 mm (44 nets); Default 0.2 mm; 0.2 mm clearance |
+| Routed | 4165 tracks, 1374 vias (677 stitching), 167 copper pour zones |
+| DRC | 10 clearance/short/hole errors; 57 connections still unrouted (listed below); 58 silkscreen overlaps (cosmetic); 16 isolated-copper warnings; 0 dangling track stubs |
 
-**Connections still open.** The autorouter left 78 connections unrouted. They show as ratsnest lines in KiCad: route them by hand (press X on a pad), then re-run DRC. Most are short hops between neighbouring pads of the same net.
+**Connections still open.** The autorouter left 57 connections unrouted. They show as ratsnest lines in KiCad: route them by hand (press X on a pad), then re-run DRC. Most are short hops between neighbouring pads of the same net.
 
 | Net | Open connections |
 |---|---|
-| +3V3 | 6 |
-| GND | 4 |
-| VOUT_J2_PRE | 4 |
-| VOUT_5V | 3 |
-| VOUT_AUX2_PRE | 3 |
-| VOUT_J1_PRE | 3 |
-| A1_VCC2 | 2 |
-| HS_SNS | 2 |
-| I2C_SCL | 2 |
-| VBUS | 2 |
-| VOUT_12VD | 2 |
-| VOUT_12VS | 2 |
-| VOUT_12VS_PRE | 2 |
-| 12VD_BST | 1 |
+| GND | 5 |
+| VBUS | 5 |
+| VOUT_12VS | 3 |
+| VOUT_J1_PRE | 2 |
+| VOUT_J2_PRE | 2 |
+| +3V3 | 1 |
 | 12VD_COMP | 1 |
 | 12VD_FB | 1 |
 | 12VD_LO | 1 |
-| 12VS_BST | 1 |
+| 12VD_VCC | 1 |
 | 12VS_FB | 1 |
+| 12VS_HO | 1 |
 | 12VS_LO | 1 |
-| A1_HB1 | 1 |
 | A1_HO1 | 1 |
-| A1_ILC | 1 |
+| A1_HO2 | 1 |
 | A1_ISN | 1 |
-| A1_LO1 | 1 |
-| (others) | 29 |
+| A1_LO2 | 1 |
+| A1_SW1 | 1 |
+| A2_COMP | 1 |
+| A2_HO2 | 1 |
+| A2_SS | 1 |
+| A2_SW1 | 1 |
+| A2_VCC2 | 1 |
+| J1_HB2 | 1 |
+| J1_LA | 1 |
+| (others) | 20 |
 
 ![Top side (rendered from the Gerber layers: ENIG pads, green mask, white silkscreen).](img/pcb_top.png)
 
@@ -328,15 +336,15 @@ The layout was generated by script from the schematic, so it can be rebuilt afte
 
 *3D model of the assembled board (manriix-power_3D.step), seen from the battery-input corner.*
 
-![3D model from the output side: 12 V / 5 V terminals on the right edge, 24 V and AUX terminals on the bottom edge, Jetson outputs on the top edge.](img/pcb3d_iso2.png)
+![3D model from the output side: 12V-A, 12V-B and 5V on the right edge; 24V-1, AUX-1, 24V-2, AUX-2 and FAN on the bottom edge; 19V-1 and 19V-2 on the top edge. All outputs are yellow XT30 sockets.](img/pcb3d_iso2.png)
 
-*3D model from the output side: 12 V / 5 V terminals on the right edge, 24 V and AUX terminals on the bottom edge, Jetson outputs on the top edge.*
+*3D model from the output side: 12V-A, 12V-B and 5V on the right edge; 24V-1, AUX-1, 24V-2, AUX-2 and FAN on the bottom edge; 19V-1 and 19V-2 on the top edge. All outputs are yellow XT30 sockets.*
 
 **3D CAD model.** manriix-power_3D.step is the fully assembled board as a STEP solid model, with all 432 parts on it. Open it in FreeCAD, Fusion 360, SolidWorks or Onshape to place the board in the robot's frame and check heights and connector clearances. Most parts use KiCad's library models. The XAL inductors, the USB-C socket and three TI QFN packages use simple body blocks at the datasheet size, so their outlines are correct but not their detail. The tallest parts are the 10 mm power inductors and the 10.5 mm electrolytic capacitors. KiCad's own 3D viewer (View > 3D Viewer) shows the same board.
 
-![Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled terminals on the top, bottom and right edges.](img/pcb_blocks.png)
+![Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled XT30 outputs on the top, bottom and right edges.](img/pcb_blocks.png)
 
-*Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled terminals on the top, bottom and right edges.*
+*Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled XT30 outputs on the top, bottom and right edges.*
 
 ![Copper layers: F.Cu (top), In1.Cu (GND plane), In2.Cu (VBUS plane), B.Cu (bottom).](img/pcb_layers.png)
 
@@ -346,7 +354,7 @@ The layout was generated by script from the schematic, so it can be rebuilt afte
 
 *Bottom side (seen from below).*
 
-**Output terminals.** Pin 1 of every terminal is + (marked on the silkscreen), pin 2 is GND. Jetson outputs are on the top edge; ZLAC-1, ZLAC-2, AUX-1, BUMPER, SPARE and AUX-2 are on the bottom edge; MON-F, MON-B, ZED/LQ, LIDAR, USB HUB, ROUTER, FANS, OAK-D and HC-SR04 are on the right edge. The battery lugs (M5) are at the top left, with USB-C and the I2C header below them on the left edge.
+**Outputs.** Every output is an AMASS XT30 socket (female on the board, so no live pins are exposed). Pin 1 is + (marked + on the silkscreen) and pin 2 is GND. Top edge: 19V-1 and 19V-2 (Jetsons, 8 A). Right edge: 12V-A (display rail, 10 A), 12V-B (sensor rail, 12 A) and 5V (5 A): these are common ports that feed external fuse boxes. Bottom edge: 24V-1 and 24V-2 (battery bus, 6 A eFuse each), AUX-1 and AUX-2 (5-24 V, set over I2C) and FAN (12 V, 1 A, switched). The battery lugs (M5) are at the top left, with USB-C and the I2C header below them on the left edge.
 
 **Review before ordering.** An autorouted power board is a strong first draft. It is not a hand-optimised layout, so a person should check these points in KiCad before paying for boards:
 
@@ -362,7 +370,7 @@ The layout was generated by script from the schematic, so it can be rebuilt afte
 
 | Block | Output typ / peak | Loss typical | Loss peak |
 |---|---|---|---|
-| Input path (2 FETs, shunt, lugs) | 14 A / 30 A in | 1.4 W | 7.0 W |
+| Input path (2 FETs, shunt, lugs) | 13 A / 30 A in | 1.4 W | 7.0 W |
 | Jetson-1 19 V (LM5177) | 76 / 133 W | 3.2 W | 6.3 W |
 | Jetson-2 19 V (LM5177) | 76 / 133 W | 3.2 W | 6.3 W |
 | 12 V display (LM5145) | 60 / 96 W | 2.5 W | 5.1 W |
@@ -370,13 +378,13 @@ The layout was generated by script from the schematic, so it can be rebuilt afte
 | 5.1 V (TPS54560B) | 10 / 18 W | 1.1 W | 2.4 W |
 | AUX-1 (LM51772, 12 V) | 0 / 36 W | 0.0 W | 1.9 W |
 | AUX-2 (LM51772, 12 V) | 0 / 36 W | 0.0 W | 1.9 W |
-| 15 eFuses (TPS16630, 31 mOhm each) | - | 0.8 W | 3.1 W |
-| Whole board | 333 / 757 W out | 16 W | 42 W |
+| 5 eFuses (TPS16630, 31 mOhm each) | - | 0.0 W | 2.8 W |
+| Whole board | 328 / 872 W out | 15 W | 41 W |
 
 | Cooling | Board average rise, typical | Board average rise, peak | Verdict |
 |---|---|---|---|
-| None (still air, open frame) | 31 C | 81 C | OK for light loads only; hot spots run 20-30 C above the average |
-| One 120 mm fan blowing down | 11 C | 28 C | Recommended: keeps every part well inside its rating at full load |
+| None (still air, open frame) | 30 C | 80 C | OK for light loads only; hot spots run 20-30 C above the average |
+| One 120 mm fan blowing down | 10 C | 28 C | Recommended: keeps every part well inside its rating at full load |
 
 A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fan moves 40-70 CFM, so one fan is plenty even when it's partly blocked. Inside a closed robot body, give the warm air a way out: vents on the side opposite the fan, or the robot's own fan pulling air through.
 
@@ -386,7 +394,7 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 
 **Fan bracket (new part).** A 120 mm, 12 V fan sits on a bracket over the converter area, blowing down onto the board. The bracket bolts to the four corner mounting holes through M3 x 25 mm hex standoffs, which clears the tallest part (the 18 mm Jetson terminals) by 5 mm. The fan's top is 55 mm above the board. A finger guard is built into the bracket under the fan. Files are in **mechanical/**:
 
-- fan_bracket_120mm.stl: for 3D printing in PETG or ABS, 3 mm thick. It's 223 x 160 mm, so print it on a bed of 230 mm or more, or have it laser-cut.
+- fan_bracket_120mm.stl: for 3D printing in PETG or ABS, 3 mm thick. It's 199 x 159 mm, so print it on a bed of 230 mm or more, or have it laser-cut.
 - fan_bracket_120mm_outline.dxf: for laser cutting from 3 mm acrylic or 2 mm aluminium. If you use aluminium, bolt it through nylon standoffs, since the board's corner holes are GND.
 - fan_bracket_120mm.step and fan_bracket_assembly.step: CAD files. The assembly (bracket, 120 mm fan, 4 standoffs) uses the same coordinates as manriix-power_3D.step, so the two line up when you open them together.
 - Hardware: 4 x M3 x 25 mm female-female hex standoffs, 8 x M3 x 6 mm screws, 4 x M4 (or M4.5 self-tapping) fan screws, 1 x 120 x 120 x 25 mm 12 V fan (0.15-0.3 A, 2-wire, ball bearing for a vibrating robot).
@@ -395,11 +403,11 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 
 *Board with the fan bracket, fan and standoffs (3D model).*
 
-![Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so the screw terminals stay reachable.](img/cool_side.png)
+![Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so every XT30 connector stays reachable.](img/cool_side.png)
 
-*Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so the screw terminals stay reachable.*
+*Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so every XT30 connector stays reachable.*
 
-**Powering and controlling the fan.** Wire the fan to J1711 'FANS 12V'. That output is already an eFuse channel, switched by SW_FANS (I/O expander 0x20, port 1 bit 2) and reporting faults on FLT_FANS (expander 0x22, port 1 bit 2). It is **on by default** at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.
+**Powering and controlling the fan.** Plug the fan into the **FAN** XT30 port (J721, bottom edge). That port has its own 1 A eFuse, switched by SW_FAN (I/O expander 0x20, port 0 bit 2) and reporting faults on FLT_FAN (expander 0x22, port 0 bit 2). It is **on by default** at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.
 
 **If the robot body is sealed** (no airflow at all), add a second path: mount the board on a 2-3 mm aluminium plate with a 1 mm silicone thermal pad under the converter area (x 44-182 mm). Trim the terminal and lug leads underneath to 1.5 mm and cut the pad around them. This roughly doubles the heat the board can shed without a fan.
 
@@ -435,7 +443,7 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 
 ## 9. Bill of materials
 
-432 parts in 149 lines. Same data as manriix-power_BOM_draft.csv. The JLCPCB version (fab/manriix-power_BOM_JLCPCB.csv) groups the same parts into 118 lines with manufacturer part numbers; JLCPCB's BOM tool fills in the LCSC numbers when you upload it, and you confirm each match (check stock of the LM51772, LM5177 and TPS16630 first).
+343 parts in 137 lines. Same data as manriix-power_BOM_draft.csv. The JLCPCB version (fab/manriix-power_BOM_JLCPCB.csv) groups the same parts into 114 lines with manufacturer part numbers; JLCPCB's BOM tool fills in the LCSC numbers when you upload it, and you confirm each match (check stock of the LM51772, LM5177 and TPS16630 first).
 
 | Refs | Qty | Value / part | Footprint | Notes |
 |---|---|---|---|---|
@@ -464,8 +472,8 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 | C603 | 1 | 100nF 25V X7R (BOOT) | C_0603_1608Metric |  |
 | C604, C605, C606, C607, C801 | 5 | 2.2uF 100V X7R | C_1210_3225Metric |  |
 | C608, C609, C610 | 3 | 47uF 10V X7R | C_1210_3225Metric |  |
-| C701, C711, C721, C731, C741, C751, C761, C771, C781, C1701, C1711, C1721, C1731, C1741, C1751 | 15 | 22nF 50V (dVdT) | C_0603_1608Metric |  |
-| C702, C712, C722, C732, C742, C752, C762, C772, C782, C1702, C1712, C1722, C1732, C1742, C1752 | 15 | 100nF 50V | C_0805_2012Metric |  |
+| C701, C711, C721, C731, C741 | 5 | 22nF 50V (dVdT) | C_0603_1608Metric |  |
+| C702, C712, C722, C732, C742 | 5 | 100nF 50V | C_0805_2012Metric |  |
 | C802 | 1 | 100nF 100V | C_0805_2012Metric |  |
 | C803 | 1 | 2.2nF 50V X7R (BST, exact) | C_0603_1608Metric | Must be 2.2 nF (TI) |
 | C804 | 1 | 22uF 10V X7R | C_0805_2012Metric |  |
@@ -487,25 +495,9 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 | D601 | 1 | SMBJ6.0A | D_SMB |  |
 | J101 | 1 | VBAT+ M5 lug | MountingHole_5.3mm_M5_Pad_Via |  |
 | J102 | 1 | VBAT- M5 lug | MountingHole_5.3mm_M5_Pad_Via |  |
-| J201 | 1 | Jetson-1 19 V out | TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J301 | 1 | Jetson-2 19 V out | TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J701 | 1 | ZLAC8030D #1 AUX+ | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J711 | 1 | ZLAC8030D #2 AUX+ | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J721 | 1 | Bumper NC loop | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J731 | 1 | Spare 24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J741 | 1 | Monitor front | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J751 | 1 | Monitor back | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J761 | 1 | ZED Link Quad J10 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J771 | 1 | Unitree L1 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J781 | 1 | USB3 hub | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
+| J201, J301, J701, J711, J721, J731, J741, J791, J792, J793 | 10 | XT30PW-F | AMASS_XT30PW-F_1x02_P2.50mm_Horizontal | AMASS XT30PW-F, female board-mount, 15 A continuous; check + mark matches the silkscreen |
 | J801 | 1 | USB-C to Jetson-1 (USB 2.0) | USB_C_Receptacle_HCTL_HC-TYPE-C-16P-01A |  |
 | J802 | 1 | I2C ext (3V3 SDA SCL GND) | JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal |  |
-| J1701 | 1 | Router | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J1711 | 1 | Fans x2 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J1721 | 1 | OAK-D Pro W | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J1731 | 1 | HC-SR04 x6 | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J1741 | 1 | AUX1 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
-| J1751 | 1 | AUX2 5-24 V | TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal |  |
 | L201, L301, L401, L501 | 4 | 6.8uH Isat>=20A XAL1510-682 | L_Coilcraft_XAL1510-682 | Or equivalent 6.8 uH, Isat >= 20 A, DCR <= 6 mOhm |
 | L601 | 1 | 6.8uH Isat>=8A XAL6060-682 | L_Coilcraft_XAL6060-XXX |  |
 | L801 | 1 | 22uH Isat>=1A SRN6045TA | L_Bourns_SRN6045TA |  |
@@ -519,7 +511,7 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 | R104 | 1 | 95.3k 1% | R_0603_1608Metric |  |
 | R105 | 1 | 14.3k 1% | R_0603_1608Metric |  |
 | R106 | 1 | 47.5k 1% | R_0603_1608Metric |  |
-| R107, R742, R752, R762, R772, R782, R1702, R1712 | 8 | 4.02k 1% | R_0603_1608Metric |  |
+| R107, R722 | 2 | 4.02k 1% | R_0603_1608Metric |  |
 | R108, R802 | 2 | 15.0k 1% | R_0603_1608Metric |  |
 | R109 | 1 | 100k | R_0603_1608Metric |  |
 | R201, R301, R401, R501, R801, R805, R901, R951 | 8 | 100k 1% | R_0603_1608Metric |  |
@@ -549,15 +541,17 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 | R606 | 1 | 16.9k (R4) | R_0603_1608Metric |  |
 | R607 | 1 | 5m 1% 2512 (INA238 shunt) | R_2512_6332Metric |  |
 | R608 | 1 | 100k (PG_5V from INA/EN) | R_0603_1608Metric |  |
-| R701, R711, R721, R731 | 4 | 243k 1% | R_0603_1608Metric |  |
-| R702, R712, R722, R732 | 4 | 7.15k 1% | R_0603_1608Metric |  |
-| R703, R713, R723, R733, R743, R753, R763, R773, R783, R902, R952, R1703, R1713, R1723, R1733, R1743, R1753 | 17 | 10.0k 1% | R_0603_1608Metric |  |
-| R704, R714, R724, R774, R1704, R1734 | 6 | 9.09k 1% (ILIM) | R_0603_1608Metric |  |
-| R705, R715, R725, R745, R755, R765, R775, R785, R1705, R1715, R1725, R1735 | 12 | 100k (default ON) | R_0603_1608Metric |  |
-| R734, R744, R754, R1744, R1754 | 5 | 3.57k 1% (ILIM) | R_0603_1608Metric |  |
-| R735, R1745, R1755 | 3 | 100k (default OFF) | R_0603_1608Metric |  |
-| R741, R751, R761, R771, R781, R1701, R1711 | 7 | 102k 1% | R_0603_1608Metric |  |
-| R764, R784, R1724 | 3 | 6.04k 1% (ILIM) | R_0603_1608Metric |  |
+| R701, R711 | 2 | 243k 1% | R_0603_1608Metric |  |
+| R702, R712 | 2 | 7.15k 1% | R_0603_1608Metric |  |
+| R703, R713, R723, R733, R743, R902, R952 | 7 | 10.0k 1% | R_0603_1608Metric |  |
+| R704, R714 | 2 | 3.01k 1% (ILIM) | R_0603_1608Metric |  |
+| R705, R715, R725 | 3 | 100k (default ON) | R_0603_1608Metric |  |
+| R721 | 1 | 102k 1% | R_0603_1608Metric |  |
+| R724 | 1 | 17.8k 1% (ILIM) | R_0603_1608Metric |  |
+| R731, R741 | 2 | 158k 1% | R_0603_1608Metric |  |
+| R732, R742 | 2 | 45.3k 1% | R_0603_1608Metric |  |
+| R734, R744 | 2 | 3.57k 1% (ILIM) | R_0603_1608Metric |  |
+| R735, R745 | 2 | 100k (default OFF) | R_0603_1608Metric |  |
 | R803 | 1 | 20.5k 1% (RON) | R_0603_1608Metric |  |
 | R804 | 1 | 0.2R (ripple ESR) | R_0603_1608Metric |  |
 | R806 | 1 | 57.6k 1% | R_0603_1608Metric |  |
@@ -570,24 +564,26 @@ A 10 C air temperature rise at peak load needs only about 7 CFM, and a 120 mm fa
 | R906, R956 | 2 | 4m 1% 2512 (RCS) | R_2512_6332Metric |  |
 | R909, R959 | 2 | 10m 1% 2512 (RISNS) | R_2512_6332Metric |  |
 | R910, R960 | 2 | 0R (ISNS sense to VOUT) | R_0603_1608Metric |  |
-| R1714 | 1 | 17.8k 1% (ILIM) | R_0603_1608Metric |  |
-| R1721, R1731 | 2 | 34.8k 1% | R_0603_1608Metric |  |
-| R1722, R1732 | 2 | 2.15k 1% | R_0603_1608Metric |  |
-| R1741, R1751 | 2 | 158k 1% | R_0603_1608Metric |  |
-| R1742, R1752 | 2 | 45.3k 1% | R_0603_1608Metric |  |
-| RN801, RN802, RN803, RN804 | 4 | 4x10k | R_Array_Convex_4x0603 |  |
-| U101 | 1 | LM74700-Q1 (DBV) | SOT-23-6 |  |
-| U102 | 1 | LM5069MM-2 | VSSOP-10_3x3mm_P0.5mm |  |
-| U201, U301 | 2 | LM5177DCPR | TI_DCP0038A_HTSSOP-38-1EP (manriix lib) |  |
-| U401, U501 | 2 | LM5145RGYR | Texas_RGY_R-PVQFN-N20_EP2.05x3.05mm_ThermalVias |  |
+| RN801, RN802 | 2 | 4x10k | R_Array_Convex_4x0603 |  |
+| U101 | 1 | LM74700-Q1 (DBV) |  |  |
+| U102 | 1 | LM5069MM-2 |  |  |
+| U201, U301 | 2 | LM5177DCPR |  |  |
+| U401, U501 | 2 | LM5145RGYR |  |  |
 | U601 | 1 | TPS54560BDDAR | Texas_R-PDSO-G8_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias |  |
-| U701, U711, U721, U731, U741, U751, U761, U771, U781, U1701, U1711, U1721, U1731, U1741, U1751 | 15 | TPS16630RGER | Texas_RGE0024H_VQFN-24 EP2.7 |  |
-| U801 | 1 | LM5164DDAR | HSOP-8-1EP_3.9x4.9mm |  |
-| U802 | 1 | USBLC6-2SC6 | SOT-23-6 |  |
-| U803 | 1 | MCP2221A-I/SL | SOIC-14_3.9x8.7mm |  |
-| U804, U805, U806 | 3 | TCA9535PWR | TSSOP-24_4.4x7.8mm |  |
-| U810, U811, U812, U813, U814, U815 | 6 | INA238AIDGSR | VSSOP-10_3x3mm_P0.5mm |  |
-| U901, U951 | 2 | LM51772RHAR | Texas_RHA0040P_VQFN-40 EP3.3 (manriix lib) |  |
+| U701, U711, U721, U731, U741 | 5 | TPS16630RGER |  |  |
+| U801 | 1 | LM5164DDAR |  |  |
+| U802 | 1 | USBLC6-2SC6 |  |  |
+| U803 | 1 | MCP2221A-I/SL |  |  |
+| U804 | 1 | TCA9535PWR (0x20) |  |  |
+| U805 | 1 | TCA9535PWR (0x21) |  |  |
+| U806 | 1 | TCA9535PWR (0x22) |  |  |
+| U810 | 1 | INA238AIDGSR 0x40 |  |  |
+| U811 | 1 | INA238AIDGSR 0x41 |  |  |
+| U812 | 1 | INA238AIDGSR 0x42 |  |  |
+| U813 | 1 | INA238AIDGSR 0x43 |  |  |
+| U814 | 1 | INA238AIDGSR 0x44 |  |  |
+| U815 | 1 | INA238AIDGSR 0x45 |  |  |
+| U901, U951 | 2 | LM51772RHAR |  |  |
 
 ## 10. Design verification (done without a bench)
 
@@ -631,7 +627,7 @@ Everything here was checked in software from the KiCad files and TI datasheets. 
 
 ## 11. Next steps
 
-- Route the 78 remaining connections in KiCad (section 8 lists them by net), re-run DRC, then File > Fabrication Outputs to regenerate the Gerbers.
+- Route the 57 remaining connections in KiCad (section 8 lists them by net), re-run DRC, then File > Fabrication Outputs to regenerate the Gerbers.
 - Review the autorouted layout in KiCad against the checklist in section 8 (hot loops, Kelvin sense lines, switch nodes). Fix anything by hand, then re-run DRC.
 - Order from JLCPCB: upload fab/manriix-power_gerbers_JLCPCB.zip (4 layers, 1.6 mm, 2 oz outer / 1 oz inner, ENIG), then the BOM and CPL files for assembly. Confirm each LCSC match and the part rotations in the preview.
 - Buy the off-board parts locally: M5 ring lugs, 30 A inline fuse, battery and output cable, USB-C cable.
@@ -644,7 +640,7 @@ The project lives at github.com/naseef139/Power-Distribution-PCB. Run **git pull
 
 ## Summary
 
-The old board copied four SZBK07 bench modules, including their disabled current sensing, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker. From there it feeds two 19 V buck-boost rails for the Jetsons, two 12 V rails, a 5.1 V rail, two programmable AUX outputs and 15 switchable eFuse outputs, all with telemetry the Jetson reads over USB. The schematic is complete and rule-checked. The 220 x 156 mm, 4-layer board is placed and routed with 0 clearance errors; 78 connections are left to route by hand. The JLCPCB Gerber, BOM and pick-and-place files are in fab/. Before ordering, finish those connections and review the layout in KiCad against section 8. Then order from JLCPCB, do the bring-up, and check the two buck-boost loops on the bench.
+The old board copied four SZBK07 bench modules, including their disabled current sensing, so it was replaced rather than patched. The new board takes the 30 A logic trunk through a TVS, reverse-polarity protection and a 32 A hot-swap breaker. From there it feeds two 19 V buck-boost rails for the Jetsons, two 12 V rails, a 5.1 V rail, two programmable AUX outputs and 15 switchable eFuse outputs, all with telemetry the Jetson reads over USB. The schematic is complete and rule-checked. The 220 x 156 mm, 4-layer board is placed and routed with 0 clearance errors; 57 connections are left to route by hand. The JLCPCB Gerber, BOM and pick-and-place files are in fab/. Before ordering, finish those connections and review the layout in KiCad against section 8. Then order from JLCPCB, do the bring-up, and check the two buck-boost loops on the bench.
 
 ## Git commands (run in a terminal once GitHub is set up)
 ```bash

@@ -41,7 +41,7 @@ T(["Item", "Status"], [
     ["Architecture and part selection", "Done"], ["KiCad project, backup, board stackup", "Done"],
     ["Input protection schematic (page 2)", "Done (draft)"], ["Jetson-1 / Jetson-2 19 V schematics (pages 3-4)", "Done (draft, compensation preliminary)"],
     ["12 V display / 12 V sensor / 5 V rails (pages 5-7)", "Done (draft, compensation first-pass)"],
-    ["2 x programmable AUX outputs, LM51772 (page 10)", "Done (draft, first-pass comp)"], ["Load eFuses (page 8)", "Done (draft)"], ["Telemetry: USB-I2C bridge, I/O expanders, INA238s, 3.3 V (page 9)", "Done (draft)"],
+    ["2 x programmable AUX outputs, LM51772 (page 10)", "Done (draft, first-pass comp)"], ["Outputs (page 8): common ports + 5 eFuse ports, XT30", "Done (revised 2 Dec)"], ["Telemetry: USB-I2C bridge, I/O expanders, INA238s, 3.3 V (page 9)", "Done (draft)"],
     ["Electrical rule check, footprints, design verification", "Done"], ["JLCPCB BOM (MPNs) and pick-and-place file", "Done (LCSC numbers matched at upload)"], ["PCB placement and routing", "Placed; routed except %d connections to finish by hand (section 8)" % sum(n for _, n in PCBS["open"])], ["Fab outputs (Gerbers, drill, BOM, CPL)", "Generated (regenerate after the last connections are routed)"], ["JLCPCB order", "To do"],
     ["Bring-up and test plan", "To do"]], [110, 60])
 
@@ -54,7 +54,7 @@ T(["File", "What it is"], [
     ["jetson1_19v.kicad_sch / jetson2_19v.kicad_sch", "Pages 3-4 - LM5177 19 V buck-boost rails"],
     ["rail_12v_display / rail_12v_sensor / rail_5v .kicad_sch", "Pages 5-7 - 12 V display, 12 V sensor, 5.1 V rails"],
     ["aux_outputs.kicad_sch", "Page 10 - AUX1 / AUX2 programmable outputs"],
-    ["load_outputs.kicad_sch", "Page 8 - 15 eFuse load outputs"],
+    ["load_outputs.kicad_sch", "Page 8 - outputs: 3 common rail ports + 5 eFuse ports (XT30)"],
     ["telemetry.kicad_sch", "Page 9 - telemetry and control"],
     ["manriix-power.kicad_pcb", "Board - placed and routed (a few connections left), 4 layers"],
     ["fab/", "JLCPCB files: Gerber zip, BOM, CPL (pick-and-place)"],
@@ -109,8 +109,7 @@ T(["Rail", "Loads", "Peak", "Design"], [
     ["12 V display", "2 x ViewSonic VA3209 (4 A each)", "8 A", "10 A"],
     ["12 V sensor", "ZED Link Quad 3 A, Unitree L1 2 A, USB3 hub 3 A, router 2 A, fans 1 A", "11 A fused / ~7 A real", "12 A (decision)"],
     ["5.1 V", "OAK-D Pro W 3 A, 6 x HC-SR04", "3.5 A", "5 A"],
-    ["24 V outputs", "ZLAC AUX x2, bumper loop", "< 0.5 A each", "2 A eFuse each"],
-    ["Spare 24 V (approved)", "1 x switched 24 V eFuse output for future devices", "-", "up to 5 A"],
+    ["24 V outputs (24V-1, 24V-2)", "ZLAC AUX x2, bumper loop, future 24 V devices (via fuse box)", "< 0.5 A each today", "6 A eFuse each"],
     ["AUX1, AUX2 (approved)", "2 x LM51772 buck-boost, 5-24 V at the connector, set over I2C, current limit over I2C", "-", "up to 5 A each"]], [28, 90, 30, 22])
 I("budget.png", "Planned peak load against converter design current per rail.", 160)
 P("Worst case input is about 540 W: 23 A from a 25.6 V pack, 29 A from a nearly empty 20 V pack - just under the 30 A logic fuse. Realistic running load is 12-15 A. Motor current (ZLAC8030D, AK70) stays on the busbars and never crosses this PCB.")
@@ -124,7 +123,7 @@ T(["Block", "Part", "Why (datasheet limits)"], [
     ["Jetson 19 V x2", "LM5177", "4-switch buck-boost, 3.5-60 V in (85 V abs max): holds 19 V below 20 V pack"],
     ["12 V x2", "LM5145", "75 V sync buck controller, hiccup over-current protection"],
     ["5 V", "TPS54560B", "60 V, 5 A current-mode buck, standard HSOP-8 PowerPAD; built from TI's own 5 V / 5 A example (replaced the LM76005, whose WQFN footprint could not be verified)"],
-    ["Per-load switch", "TPS1663", "4.5-60 V, 0.6-6 A adjustable eFuse, software on/off"],
+    ["Outputs", "XT30 connectors; TPS1663 eFuse on the 24 V, fan and AUX ports", "Common rail ports feed external fuse boxes; battery-bus and AUX ports keep a 6 A eFuse, software on/off"],
     ["Telemetry", "INA238 x6 + TCA9535 x3 + MCP2221A", "85 V common mode, high-side sensing; Jetson reads/controls everything over USB-I2C, no board firmware"],
     ["Always-on 3.3 V", "LM5164", "100 V, 1 A COT buck straight from VBUS"]], [30, 45, 95])
 
@@ -134,6 +133,21 @@ B(["<b>Main outputs stay fixed.</b> The Jetsons, cameras, monitors and LiDAR eac
    "<b>Current limits are already adjustable where it matters.</b> Every load output gets a TPS1663 eFuse (0.6-6 A limit set by one resistor) that the Jetson can switch off and on; the converters have their own hiccup limits; INA238s report every rail.",
    "<b>Spare output (approved):</b> one switched 24 V output with its own eFuse. Fixed 12 V / 5 V spares are not needed because the AUX outputs cover any voltage.",
    "<b>Two programmable AUX outputs (approved, page 10):</b> range 5-24 V at the connector (the eFuse needs at least 4.5 V; a 3.3 V device uses 5 V plus its own regulator). Each is an LM51772 four-switch buck-boost. TI specifies dynamic Vo programming via I2C from 3.3 V up to 48 V in 20 mV steps and an average current limit programmable from 0.5 A to 7 A in 50 mA steps. On this board it would default OFF at power-up, be limited to 3.3-24 V in firmware, and sit behind an eFuse whose over-voltage cut-off is set at about 25 V. Its 55 V input rating is close to the input TVS clamp, so this is checked during the page-10 design. Budget: the AUX outputs share the 30 A input limit, so firmware caps their combined power."])
+
+H2("5b. Decision: common output ports, external fuse boxes and XT30 connectors")
+P("Revised on 2 December 2026 at your request. Instead of one labelled port per device, the board now has <b>common ports per voltage</b>, and each port feeds an <b>external blade-fuse box</b> that spreads power to the devices. Every output connector is an <b>AMASS XT30</b>: it is keyed so it can't go in backwards, it holds better than a screw terminal on a vibrating robot, and it is rated <b>15 A continuous / 30 A momentary</b> (AMASS). That covers every port on the board, the 12 A 12V-B rail included.")
+T(["Port", "Edge", "From", "Max current", "Protection on the board"], [
+    ["19V-1, 19V-2", "top", "Jetson LM5177 rails", "8 A", "converter current limit + INA238; add a 10 A inline fuse in each Jetson cable"],
+    ["12V-A", "right", "12 V display rail", "10 A", "LM5145 hiccup limit + INA238; feeds fuse box A"],
+    ["12V-B", "right", "12 V sensor rail", "12 A", "LM5145 hiccup limit + INA238; feeds fuse box B"],
+    ["5V", "right", "5.1 V rail", "5 A", "TPS54560B current limit + INA238; feeds fuse box C (or one fuse)"],
+    ["24V-1, 24V-2", "bottom", "battery bus (VBUS)", "6 A each", "TPS16630 eFuse, switchable; the bus itself is limited only at 32 A, so these keep an eFuse"],
+    ["AUX-1, AUX-2", "bottom", "LM51772, 5-24 V", "5 A each", "TPS16630 eFuse, OFF at power-up"],
+    ["FAN", "bottom", "12 V sensor rail", "1 A", "TPS16630 eFuse, ON at power-up, switched by fan_control.py"]], [24, 14, 32, 20, 80])
+B(["<b>Why the 24 V, AUX and FAN ports keep their eFuse.</b> The battery bus can deliver 32 A before the hot-swap trips, which would overheat an XT30 and the cable to a fuse box. The AUX ports are programmable, so an eFuse with over-voltage cut-off protects against a wrong setting. The fan port must be switchable.",
+   "<b>No fuse slots on the board.</b> The fuses live in the external boxes, where you can change them and size each one for its device. The board protects the cable up to each box. The rail converters limit current and report it per rail through the INA238s. There's also a 30 A main fuse in the battery harness (section 8c).",
+   "<b>Fuse boxes:</b> standard automotive ATO/ATC blade-fuse blocks with a negative (GND) bus bar, one per voltage. Feed each from its XT30 port with 1.5 mm2 (16 AWG) wire for 12V-A / 12V-B and 1.0 mm2 for 5V. Fit one fuse per device, rated at about 1.5 x the device's running current.",
+   "<b>What you give up:</b> the board can no longer switch or fault-report individual 12 V / 5 V devices. A shorted device blows its own fuse in the box, and the rail keeps running. Rail-level current, voltage and power are still reported per rail."])
 
 H2("6. Design calculations")
 P("<b>Input protection (page 2)</b>")
@@ -188,14 +202,14 @@ T(["Parameter", "Equation / choice", "Result"], [
     ["Safety", "power-up defaults not trusted", "eFuse on page 8, OFF at power-up, OVP ~25 V"],
     ["Compensation", "from TI 20 V / 100 W example: 7.32k, 15 nF, 270 pF", "first pass - verify"]], [32, 92, 46])
 
-P("<b>Load outputs (page 8)</b> - one TPS16630 eFuse per load: I_OL = 18 / R_ILIM(kOhm), UV and OV cut-off from a 3-resistor divider (R3 = 10.0k), dVdT 22 nF, auto-retry. Jetson outputs stay on the LM5177 limit (7-8 A is above the eFuse's 6 A).")
+P("<b>Outputs (page 8)</b> - common ports 12V-A, 12V-B and 5V come straight from their rails (each rail has its converter current limit and an INA238). The eFuse ports use one TPS16630 each: I_OL = 18 / R_ILIM(kOhm), UV and OV cut-off from a 3-resistor divider (R3 = 10.0k), dVdT 22 nF, auto-retry. Jetson outputs stay on the LM5177 limit (7-8 A is above the eFuse's 6 A).")
 T(["Channel", "Load", "From", "Limit", "R_ILIM", "UV / OV", "R1 / R2 / R3", "Power-up"], FUSE, [17, 32, 22, 13, 15, 22, 34, 15])
 
 P("<b>Telemetry and control (page 9)</b> - no firmware on the board: Jetson-1 drives the I2C bus through an MCP2221A USB-I2C bridge (Linux hid-mcp2221 driver).")
 T(["I2C address", "Device", "Function"], [
-    ["0x20", "TCA9535", "SW_* eFuse switches for the 15 loads (outputs)"],
+    ["0x20", "TCA9535", "SW_* eFuse switches: 24V1, 24V2, FAN, AUX1, AUX2 = port 0 bits 0-4 (outputs)"],
     ["0x21", "TCA9535", "EN_* for J1, J2, 12VD, 12VS, 5V, AUX1, AUX2 (outputs, drive low only) + PG_* and BUS_PG (inputs)"],
-    ["0x22", "TCA9535", "FLT_* for the 15 loads + PG_3V3 (inputs)"],
+    ["0x22", "TCA9535", "FLT_* for the 5 eFuse ports (port 0 bits 0-4) + PG_3V3 (inputs)"],
     ["0x40-0x45", "INA238 x6", "input, Jetson-1, Jetson-2, 12 V display, 12 V sensor, 5.1 V: current, voltage, power, die temperature"],
     ["0x6A / 0x6B", "LM51772", "AUX1 / AUX2 voltage, current limit and monitoring"]], [28, 28, 114])
 T(["Parameter", "Equation / choice", "Result"], [
@@ -212,7 +226,7 @@ I("sch-2.png", "Page 2 - input protection.", 170)
 I("sch-3.png", "Page 3 - Jetson-1 19 V buck-boost (page 4 is identical with J2 nets).", 170)
 I("sch-5.png", "Page 5 - 12 V display rail (page 6, 12 V sensor, is identical with 12VS nets and RILIM 182 R).", 170)
 I("sch-7.png", "Page 7 - 5.1 V rail.", 170)
-I("sch-8.png", "Page 8 - load outputs, 15 TPS16630 eFuse channels.", 170)
+I("sch-8.png", "Page 8 - outputs: three common rail ports (12V-A, 12V-B, 5V) and five TPS16630 eFuse ports (24V-1, 24V-2, FAN, AUX-1, AUX-2), all on XT30 connectors.", 170)
 I("sch-9.png", "Page 9 - telemetry and control.", 170)
 I("sch-10.png", "Page 10 - AUX1 (top) and AUX2 (bottom) programmable outputs.", 170)
 
@@ -222,7 +236,7 @@ T(["Property", "Value"], [
     ["Size", "220 x 156 mm, 4 mm corner radius, 5 x M3 mounting holes (GND)"],
     ["Stackup", "4 layers, 1.6 mm, 2 oz outer / 1 oz inner (choose 1 oz inner at JLCPCB), ENIG"],
     ["Layer use", "F.Cu parts + power pours; In1 solid GND; In2 solid VBUS (24 V bus); B.Cu signals + GND pour"],
-    ["Assembly", "All parts on the top side (single-sided SMT + 19 screw terminals)"],
+    ["Assembly", "All parts on the top side (single-sided SMT + 10 XT30 connectors)"],
     ["Net classes", "Power (%d nets): routed at 0.3 mm so they can reach fine-pitch pins, then widened up to 2 mm wherever clearance allows and covered by copper pours; Drive 0.3 mm (%d nets); Default 0.2 mm; 0.2 mm clearance" % (PCBS["n_power"], PCBS["n_drive"])],
     ["Routed", "%s tracks, %s vias (%s stitching), %s copper pour zones" % (PCBS["tracks"], PCBS["vias"], PCBS["stitch"], PCBS["zones"])],
     ["DRC", PCBS["drc_summary"]]], [35, 135])
@@ -231,12 +245,12 @@ if PCBS["open"]:
     T(["Net", "Open connections"], [[n, str(c)] for n, c in PCBS["open"][:25]] + ([["(others)", str(sum(c for _, c in PCBS["open"][25:]))]] if len(PCBS["open"]) > 25 else []), [120, 50])
 I("pcb_top.png", "Top side (rendered from the Gerber layers: ENIG pads, green mask, white silkscreen).", 170)
 I("pcb3d_iso.png", "3D model of the assembled board (manriix-power_3D.step), seen from the battery-input corner.", 170)
-I("pcb3d_iso2.png", "3D model from the output side: 12 V / 5 V terminals on the right edge, 24 V and AUX terminals on the bottom edge, Jetson outputs on the top edge.", 170)
+I("pcb3d_iso2.png", "3D model from the output side: 12V-A, 12V-B and 5V on the right edge; 24V-1, AUX-1, 24V-2, AUX-2 and FAN on the bottom edge; 19V-1 and 19V-2 on the top edge. All outputs are yellow XT30 sockets.", 170)
 P("<b>3D CAD model.</b> manriix-power_3D.step is the fully assembled board as a STEP solid model, with all 432 parts on it. Open it in FreeCAD, Fusion 360, SolidWorks or Onshape to place the board in the robot's frame and check heights and connector clearances. Most parts use KiCad's library models. The XAL inductors, the USB-C socket and three TI QFN packages use simple body blocks at the datasheet size, so their outlines are correct but not their detail. The tallest parts are the 10 mm power inductors and the 10.5 mm electrolytic capacitors. KiCad's own 3D viewer (View > 3D Viewer) shows the same board.")
-I("pcb_blocks.png", "Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled terminals on the top, bottom and right edges.", 170)
+I("pcb_blocks.png", "Floorplan: power flows from the battery lugs (left) through input protection into the converters, then out to the labelled XT30 outputs on the top, bottom and right edges.", 170)
 I("pcb_layers.png", "Copper layers: F.Cu (top), In1.Cu (GND plane), In2.Cu (VBUS plane), B.Cu (bottom).", 170)
 I("pcb_bottom.png", "Bottom side (seen from below).", 170)
-P("<b>Output terminals.</b> Pin 1 of every terminal is + (marked on the silkscreen), pin 2 is GND. Jetson outputs are on the top edge; ZLAC-1, ZLAC-2, AUX-1, BUMPER, SPARE and AUX-2 are on the bottom edge; MON-F, MON-B, ZED/LQ, LIDAR, USB HUB, ROUTER, FANS, OAK-D and HC-SR04 are on the right edge. The battery lugs (M5) are at the top left, with USB-C and the I2C header below them on the left edge.")
+P("<b>Outputs.</b> Every output is an AMASS XT30 socket (female on the board, so no live pins are exposed). Pin 1 is + (marked + on the silkscreen) and pin 2 is GND. Top edge: 19V-1 and 19V-2 (Jetsons, 8 A). Right edge: 12V-A (display rail, 10 A), 12V-B (sensor rail, 12 A) and 5V (5 A): these are common ports that feed external fuse boxes. Bottom edge: 24V-1 and 24V-2 (battery bus, 6 A eFuse each), AUX-1 and AUX-2 (5-24 V, set over I2C) and FAN (12 V, 1 A, switched). The battery lugs (M5) are at the top left, with USB-C and the I2C header below them on the left edge.")
 P("<b>Review before ordering.</b> An autorouted power board is a strong first draft. It is not a hand-optimised layout, so a person should check these points in KiCad before paying for boards:")
 B(["Hot loops: input ceramics to high-side and low-side FETs of each converter should be as short as possible on F.Cu. Move the 1210 input capacitors closer to the FETs if they ended up across the inductor.",
    "Kelvin sensing: the INA238, LM5069 and LM5177/LM51772 sense lines should leave from the inner ends of the shunt pads, not from the middle of a pour.",
@@ -260,8 +274,8 @@ B(["fan_bracket_120mm.stl: for 3D printing in PETG or ABS, 3 mm thick. It's %.0f
    "fan_bracket_120mm.step and fan_bracket_assembly.step: CAD files. The assembly (bracket, 120 mm fan, 4 standoffs) uses the same coordinates as manriix-power_3D.step, so the two line up when you open them together.",
    "Hardware: 4 x M3 x 25 mm female-female hex standoffs, 8 x M3 x 6 mm screws, 4 x M4 (or M4.5 self-tapping) fan screws, 1 x 120 x 120 x 25 mm 12 V fan (0.15-0.3 A, 2-wire, ball bearing for a vibrating robot)."])
 I("cool_iso.png", "Board with the fan bracket, fan and standoffs (3D model).", 170)
-I("cool_side.png", "Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so the screw terminals stay reachable.", 170)
-P("<b>Powering and controlling the fan.</b> Wire the fan to J1711 'FANS 12V'. That output is already an eFuse channel, switched by SW_FANS (I/O expander 0x20, port 1 bit 2) and reporting faults on FLT_FANS (expander 0x22, port 1 bit 2). It is <b>on by default</b> at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.")
+I("cool_side.png", "Side view: the standoffs keep the bracket 25 mm above the board, clear of every connector, so every XT30 connector stays reachable.", 170)
+P("<b>Powering and controlling the fan.</b> Plug the fan into the <b>FAN</b> XT30 port (J721, bottom edge). That port has its own 1 A eFuse, switched by SW_FAN (I/O expander 0x20, port 0 bit 2) and reporting faults on FLT_FAN (expander 0x22, port 0 bit 2). It is <b>on by default</b> at power-up, so the fan runs even if no software is running. The six INA238 current monitors also measure their own die temperature (+/-1 C), and they sit next to the input path, both Jetson rails, both 12 V rails and the 5 V rail, so they double as six board temperature sensors. tools/fan_control.py runs on the Jetson: it reads all six over USB and turns the fan on at 45 C and off at 38 C. It fails safe (fan on if any sensor stops answering), warns at 85 C, and reports a fan fault.")
 P("<b>If the robot body is sealed</b> (no airflow at all), add a second path: mount the board on a 2-3 mm aluminium plate with a 1 mm silicone thermal pad under the converter area (x 44-182 mm). Trim the terminal and lug leads underneath to 1.5 mm and cut the pad around them. This roughly doubles the heat the board can shed without a fan.")
 
 H2("8c. Battery input: connector and wiring")

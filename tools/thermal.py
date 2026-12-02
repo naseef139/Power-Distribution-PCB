@@ -23,9 +23,9 @@ CONV = [("Jetson-1 19 V (LM5177)", 19.0, 4.0, 7.0, 0.96, 0.955, (69, 36), 50 * 7
         ("AUX-1 (LM51772, 12 V)", 12.0, 0.0, 3.0, 0.95, 0.95, (69, 94), 50 * 44),
         ("AUX-2 (LM51772, 12 V)", 12.0, 0.0, 3.0, 0.95, 0.95, (119, 94), 50 * 44)]
 EFUSE_RON = 0.031           # TPS1663x integrated FET
-EF_TYP = [0.5, 0.5, 0.1, 0, 2.5, 2.5, 2, 1, 2, 1, 0.5, 1.5, 0.5, 0, 0]
-EF_PK = [3, 3, 0.2, 1, 4, 4, 3, 1.5, 3, 1.5, 1, 2.5, 1, 3, 3]
-DIRECT24_TYP, DIRECT24_PK = 1.1, 7.2      # ZLAC AUX x2 + bumper + spare, from VBUS
+EF_TYP = [0.6, 0.3, 0.2, 0, 0]          # 24V1, 24V2, FAN, AUX1, AUX2
+EF_PK = [6, 6, 0.5, 3, 3]
+DIRECT24_TYP, DIRECT24_PK = 0.9, 12.0     # through the two 24 V eFuse ports
 rows = []; tot = {"typ": 0, "pk": 0}; pout = {"typ": 0, "pk": 0}
 for n, v, it, ip, et, ep, c, a in CONV:
     lt = v * it * (1 / et - 1); lp = v * ip * (1 / ep - 1)
@@ -33,7 +33,7 @@ for n, v, it, ip, et, ep, c, a in CONV:
     tot["typ"] += lt; tot["pk"] += lp; pout["typ"] += v * it; pout["pk"] += v * ip
 pout["typ"] += 24 * DIRECT24_TYP; pout["pk"] += 24 * DIRECT24_PK
 ef_t = sum(i * i * EFUSE_RON for i in EF_TYP); ef_p = sum(i * i * EFUSE_RON for i in EF_PK)
-rows.append(["15 eFuses (TPS16630, 31 mOhm each)", "-", "%.1f W" % ef_t, "%.1f W" % ef_p, (201, 78), ef_t, ef_p, 38 * 150])
+rows.append(["5 eFuses (TPS16630, 31 mOhm each)", "-", "%.1f W" % ef_t, "%.1f W" % ef_p, (94, 128), ef_t, ef_p, 100 * 40])
 tot["typ"] += ef_t; tot["pk"] += ef_p
 iin_t = (pout["typ"] + tot["typ"]) / VBAT; iin_p = min((pout["pk"] + tot["pk"]) / VBAT, 30.0)
 R_PATH = 0.0018 * 1.4 + 0.0020 * 1.4 + 0.0015 + 0.0010      # reverse FET + hot-swap FET (hot) + shunt + copper/lugs
@@ -61,7 +61,7 @@ for n, out_, lt, lp, c, ltv, lpv, a in rows:
     ax.text(x, y, "%s\n%.1f / %.1f W" % (n.split(" (")[0], ltv, lpv), ha="center", va="center", fontsize=8.2, color="white", weight="bold",
             bbox=dict(boxstyle="round,pad=0.25", fc=(0.08, 0.13, 0.24, 0.82), ec="none"))
 # fan footprint
-fx, fy = off + 115 * ppm, off + 63 * ppm
+fx, fy = off + 113 * ppm, off + 63 * ppm
 ax.add_patch(Rectangle((fx - 60 * ppm, fy - 60 * ppm), 120 * ppm, 120 * ppm, fc="none", ec=TEAL, lw=2.4, ls=(0, (6, 4))))
 ax.text(fx, fy + 60 * ppm - 14, "120 mm fan footprint (fan 28 mm above the board, blowing down)", ha="center", va="bottom", fontsize=9, color=TEAL, weight="bold", bbox=dict(boxstyle="round,pad=0.2", fc=(1, 1, 1, 0.85), ec="none"))
 ax.set_title("Estimated losses: typical / peak (circle area ~ loss; orange = typical, red = peak)", fontsize=10, color=INK, loc="left")
@@ -83,7 +83,7 @@ for x, t, s, fc, ec in items:
     blk(x, 22, 12.5, 13, t, s, fc, ec)
 for x in (13.5, 27.5, 41.5, 55.5, 69.5, 83.5):
     ax.annotate("", xy=(x + 1.4, 28.5), xytext=(x, 28.5), arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.6))
-blk(57, 3, 26, 12, "Cooling fan 120 mm, 12 V", "wired to J1711 'FANS 12V' (switched by the\nboard: SW_FANS, fault on FLT_FANS)", "#e5e4fb", INDIGO)
+blk(57, 3, 26, 12, "Cooling fan 120 mm, 12 V", "plugs into the FAN XT30 port (switched by the\nboard: SW_FAN, fault on FLT_FAN)", "#e5e4fb", INDIGO)
 ax.annotate("", xy=(83.3, 9), xytext=(91, 21.5), arrowprops=dict(arrowstyle="-|>", color=INDIGO, lw=1.3, connectionstyle="arc3,rad=-0.2"))
 ax.text(1, 14, "Keep the + and - wires together (low loop inductance, less EMI).\nFix the cable to the chassis within 50 mm of the board so it cannot twist the lugs.\nThe board's own reverse-polarity FET is a backup only: XT90 keying is the first defence.",
         fontsize=8, color=INK2, va="top")

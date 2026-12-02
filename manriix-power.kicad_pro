@@ -384,63 +384,23 @@
       },
       {
         "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_ZLAC1"
+        "pattern": "/Outputs (common ports + eFuses)/OUT_24V1"
       },
       {
         "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_ZLAC2"
+        "pattern": "/Outputs (common ports + eFuses)/OUT_24V2"
       },
       {
         "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_BUMPER"
+        "pattern": "/Outputs (common ports + eFuses)/OUT_FAN"
       },
       {
         "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_SPARE24"
+        "pattern": "/Outputs (common ports + eFuses)/OUT_AUX1"
       },
       {
         "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_MONF"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_MONB"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_ZEDLQ"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_L1"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_HUB"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_ROUTER"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_FANS"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_OAK"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_HCSR"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_AUX1"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Load outputs (TPS16630 eFuses)/OUT_AUX2"
+        "pattern": "/Outputs (common ports + eFuses)/OUT_AUX2"
       },
       {
         "netclass": "Drive",

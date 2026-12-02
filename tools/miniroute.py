@@ -13,12 +13,12 @@ W_TR = 0.25; CLR = 0.21; VIA_D = 0.6; VIA_DR = 0.3
 PLANE = {"GND", "VBUS"}
 L = [pcbnew.F_Cu, pcbnew.B_Cu]
 
-def route_one(b, idx, net, a, c, a_layers, c_layers, to_plane=False, win=8.0):
+def route_one(b, idx, net, a, c, a_layers, c_layers, to_plane=False, win=8.0, G=mm(0.1)):
     """a, c in nm. Returns list of (layer, [points]) and vias, or None."""
     x0 = min(a[0], c[0]) - mm(win); y0 = min(a[1], c[1]) - mm(win)
     x1 = max(a[0], c[0]) + mm(win); y1 = max(a[1], c[1]) + mm(win)
     nx = int((x1 - x0) / G) + 1; ny = int((y1 - y0) / G) + 1
-    if nx * ny > 400000: return None
+    if nx * ny > 1500000: return None
     xs = x0 + np.arange(nx) * G; ys = y0 + np.arange(ny) * G
     XX, YY = np.meshgrid(xs, ys)
     win_box = box(x0, y0, x1, y1)
@@ -32,6 +32,8 @@ def route_one(b, idx, net, a, c, a_layers, c_layers, to_plane=False, win=8.0):
             g, n, k = idx.items[layer][j]
             if n != net:
                 geoms.append(g); vgeoms.append(g)
+            elif k == "via" or (k == "pad" and g.area > 0 and False):
+                vgeoms.append(g)                      # never drop a new via onto an existing one
         obs_t = unary_union(geoms).buffer(mm(CLR + W_TR / 2)) if geoms else None
         obs_v = unary_union(vgeoms).buffer(mm(CLR + 0.06 + VIA_D / 2)) if vgeoms else None
         bl = ~inside.copy()
@@ -65,7 +67,7 @@ def route_one(b, idx, net, a, c, a_layers, c_layers, to_plane=False, win=8.0):
         if (to_plane and via_ok[r, q] and g > 6) or (not to_plane and s in goal):
             found = s; break
         steps += 1
-        if steps > 600000: break
+        if steps > 2500000: break
         for dr, dq, cst in ((0, 1, 1), (1, 0, 1), (0, -1, 1), (-1, 0, 1), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)):
             nr, nq = r + dr, q + dq
             if 0 <= nr < ny and 0 <= nq < nx and not blocked[li][nr, nq]:
@@ -110,7 +112,7 @@ def run(b):
     ok = fail = 0
     for it in re.split(r"\n(?=\[)", rep):
         if not it.startswith("[unconnected_items]"): continue
-        ent = re.findall(r"@\(([\d.]+) mm, ([\d.]+) mm\): (\w+)(?: (\S+))?[^\[]*\[([^\]]+)\](?: of (\S+))? on ([\w.]+(?: - [\w.]+)?)", it)
+        ent = re.findall(r"@\(([\d.]+) mm, ([\d.]+) mm\): (?:PTH |NPTH )?(\w+)(?: (\w+))? *\[([^\]]+)\](?: of (\S+))? on ([\w.]+(?: - [\w.]+)?)", it)
         if len(ent) != 2: continue
         net = ent[0][4]
         def info(e):
@@ -129,12 +131,16 @@ def run(b):
         if net in PLANE and "Zone" in (k1, k2):
             k, p, l = (k1, p1, l1) if k1 != "Zone" else (k2, p2, l2)
             if k == "Zone": fail += 1; continue
-            res = route_one(b, idx, net, p, p, l, l, to_plane=True, win=4)
-        elif "Zone" in (k1, k2) and math.dist(p1, p2) > mm(40):
+            res = route_one(b, idx, net, p, p, l, l, to_plane=True, win=7)
+        elif "Zone" in (k1, k2) and math.dist(p1, p2) > mm(120):
             fail += 1; continue
         else:
-            if math.dist(p1, p2) > mm(60): fail += 1; continue
-            res = route_one(b, idx, net, p1, p2, l1, l2, win=6 if math.dist(p1, p2) < mm(20) else 3)
+            if math.dist(p1, p2) > mm(120): fail += 1; continue
+            d = math.dist(p1, p2)
+            res = route_one(b, idx, net, p1, p2, l1, l2, win=6 if d < mm(20) else 4, G=mm(0.1) if d < mm(20) else mm(0.2))
+        if not res and "Zone" in (k1, k2) and net not in PLANE:
+            d = math.dist(p1, p2)
+            res = route_one(b, idx, net, p1, p2, l1, l2, win=4, G=mm(0.2) if d > mm(20) else mm(0.1))
         if not res: fail += 1; continue
         segs, vias = res; ni = b.FindNet(net)
         for layer, pts in segs:

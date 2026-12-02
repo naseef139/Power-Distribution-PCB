@@ -18,8 +18,6 @@ CL = json.load(open('/tmp/classes.json'))
 POWER = CL["POWER"]
 import neck
 print("necked segments", neck.neck(b))
-for f in b.GetFootprints():
-    if f.GetReference() == "H4": f.SetPosition(P(W - 9.0, H - 3.8))   # clear of the HC-SR04 terminal body
 print("widened power segments", widen.widen(b, POWER))
 
 def add_zone(net, layer, poly, prio, conn=pcbnew.ZONE_CONNECTION_FULL, clear=0.3, name=""):
@@ -119,7 +117,7 @@ def text(s, x, y, size=1.2, layer=pcbnew.F_SilkS, rot=0, thick=0.15, just=0):
 for ch, lab in F["label"].items():
     x0, y0, x1, y1 = F["slots"][ch]
     if y1 >= H - 0.1:   # bottom-edge slot: label above the terminal
-        text(lab, (x0 + x1) / 2, H - 15.2, 1.0)
+        text(lab, (x0 + x1) / 2, H - 16.6, 1.0)
     else:               # right-edge slot: label vertical beside the terminal
         text(lab, W - 14.8, (y0 + y1) / 2, 1.0, rot=90)
 for fp in b.GetFootprints():
@@ -128,11 +126,14 @@ for fp in b.GetFootprints():
     pads = {p.GetNumber(): p.GetPosition() for p in fp.Pads()}
     for num, sym in (("1", "+"), ("2", "-")):
         x = pads[num].x / 1e6 - OX; y = pads[num].y / 1e6 - OY
-        if y > H - 15: y -= 6.8
-        elif x > W - 15: x -= 6.6
-        else: y += 6.8
+        if y > H - 15: y -= 4.2
+        elif x > W - 15: x -= 4.2
+        else: y += 4.2
         text(sym, x, y, 1.6, thick=0.3)
-text("JETSON-1 19V 8A", 75, 5, 1.0, just=-1); text("JETSON-2 19V 8A", 125, 5, 1.0, just=-1)
+text("19V-1 8A (JETSON-1)", 77.5, 6, 1.0, just=-1); text("19V-2 8A (JETSON-2)", 127.5, 6, 1.0, just=-1)
+for ref, lab in (("J791", "12V-A 10A"), ("J792", "12V-B 12A"), ("J793", "5V 5A")):
+    cx, cy_, rot = F["common"][ref]
+    text(lab, W - 14.8, cy_ + 2.5, 1.0, rot=90)
 text("VBAT+", 10, 23.5, 1.2, thick=0.25); text("VBAT-", 10, 45.5, 1.2, thick=0.25)
 text("USB (I2C bridge)", 2.2, 88.5, 0.9, just=-1); text("I2C", 11, 136, 0.9, just=-1)
 text("MANRIIX AMR", 25, H - 18, 2.0, thick=0.35); text("POWER DISTRIBUTION  v1.0", 25, H - 15, 1.1, thick=0.18)
