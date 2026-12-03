@@ -1,0 +1,4 @@
+(version 1)
+(rule "USB-C J801: footprint's own peg-to-pad spacing (standard part, fine for JLCPCB)"
+   (condition "A.memberOfFootprint('J801') && B.memberOfFootprint('J801')")
+   (constraint hole_clearance (min 0.15mm)))
