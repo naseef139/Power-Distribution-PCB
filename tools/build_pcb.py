@@ -157,13 +157,18 @@ def region(ref):
 
 # ---------------------------------------------------------------- placement helpers
 occ = []
+CUR_GAP = 0.35
+CTRL = {'U201', 'U301', 'U401', 'U501', 'U901', 'U951'}
+RING = float(__import__('os').environ.get('RING', 1.0)); DENSE_GAP = float(__import__('os').environ.get('DGAP', 0.5))
+DENSE = {'Jetson-1 19 V buck-boost (LM5177)', 'Jetson-2 19 V buck-boost (LM5177)', 'AUX1', 'AUX2', '12 V display rail (LM5145)', '12 V sensor rail (LM5145)'}
 def bbox(f):
     cy = f.GetCourtyard(pcbnew.F_CrtYd)
     bb = cy.BBox() if cy.OutlineCount() else f.GetBoundingBox(False, False)
     return (bb.GetLeft() / 1e6 - OX, bb.GetTop() / 1e6 - OY, bb.GetRight() / 1e6 - OX, bb.GetBottom() / 1e6 - OY)
 def put(ref, x, y, rot):
     f = FP[ref]; f.SetOrientationDegrees(rot); f.SetPosition(P(x, y))
-def free(b, reg, gap=0.35):
+def free(b, reg, gap=None):
+    gap = CUR_GAP if gap is None else gap
     x0, y0, x1, y1 = b
     if x0 < 0.6 or y0 < 0.6 or x1 > W - 0.6 or y1 > H - 0.6: return False
     if reg and (x0 < reg[0] - 0.01 or y0 < reg[1] - 0.01 or x1 > reg[2] + 0.01 or y1 > reg[3] + 0.01): return False
@@ -227,7 +232,13 @@ pending = small[:]
 while pending:
     pending.sort(key=lambda r: -sum(1 for k, (n, t) in PARTS[r][4].items() if n not in GLOBAL and n != 'GND'
                                      for m in [n] if any(r2 in placed for r2, _ in nets.get(n, nets.get(next((x for x in nets if x.endswith('/' + n)), ''), [])))))
-    r = pending.pop(0); tx, ty = target(r); place_near(r, tx, ty, region(r))
+    ctrl = [p for p in pending if p in CTRL]
+    r = ctrl[0] if ctrl else pending[0]; pending.remove(r)
+    CUR_GAP = DENSE_GAP if (r not in CH_OF and sheet_region(r) in DENSE) else 0.35
+    tx, ty = target(r)
+    if place_near(r, tx, ty, region(r)) and r in CTRL:
+        bx = bbox(FP[r]); occ.append((bx[0] - RING, bx[1] - RING, bx[2] + RING, bx[3] + RING))
+CUR_GAP = 0.35
 
 # ---------------------------------------------------------------- silkscreen
 def text(s, x, y, size=1.2, layer=pcbnew.F_SilkS, rot=0, bold=False):

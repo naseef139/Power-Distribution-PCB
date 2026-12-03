@@ -61,10 +61,10 @@ for it in re.split(r"\n(?=\[)", r):
     targets=[]
     pb=findpad(other)
     if pb is not None: targets.append(((pb.GetPosition().x,pb.GetPosition().y),la))
-    if net == "GND":
+    if net in ("GND", "VBUS"):
         f_ = pa.GetParent()
         for q in f_.Pads():
-            if q.GetNetname() == "GND" and q.GetNumber() != pa.GetNumber():
+            if q.GetNetname() == net and q.GetNumber() != pa.GetNumber():
                 from shapely.ops import nearest_points
                 npt = nearest_points(padpoly(q), Point(A))[0]
                 cx_, cy_ = q.GetPosition().x, q.GetPosition().y
@@ -87,7 +87,7 @@ for it in re.split(r"\n(?=\[)", r):
                 if ok(la,g,net): add_track(la,pts,w,net); success=True; break
             if success: break
         if success: break
-    if not success and net in ("GND",):
+    if not success and net in ("GND", "VBUS"):
         # via to the GND plane next to the pad
         for rr in (0.55,0.7,0.85,1.0,1.2,1.5):
             for k in range(24):
