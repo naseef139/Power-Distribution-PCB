@@ -44,7 +44,7 @@ for refs, qty, val, fp, lcsc, note in src:
     reflist = [r.strip() for r in refs.split(",")]
     man = mpn = ""; extra = note
     for k, v in sorted(MPN.items(), key=lambda kv: -len(kv[0])):
-        if val.startswith(k) or k in val:
+        if val.startswith(k):
             man, mpn, n2 = v; extra = "; ".join(x for x in (note, n2) if x); break
     for k, v in CONN.items():
         if k in fp:
