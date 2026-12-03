@@ -9,6 +9,10 @@ holes=[(t.GetPosition().x,t.GetPosition().y) for t in b.GetTracks() if t.Type()=
 for f in b.GetFootprints():
     for p in f.Pads():
         if p.GetDrillSize().x>0: holes.append((p.GetPosition().x,p.GetPosition().y))
+INN=[]
+from shapely.geometry import LineString
+for t in b.GetTracks():
+    if t.Type()!=pcbnew.PCB_VIA_T and t.GetLayer() in (pcbnew.In2_Cu,pcbnew.In3_Cu): INN.append((LineString([(t.GetStart().x,t.GetStart().y),(t.GetEnd().x,t.GetEnd().y)]).buffer(t.GetWidth()/2),t.GetNetname()))
 added=0
 for z in list(b.Zones()):
     net=z.GetNetname()
@@ -29,7 +33,7 @@ for z in list(b.Zones()):
                 x=x0
                 while x<=x1:
                     pt=Point(x,y)
-                    if inner.contains(pt) and all(pt.distance(Point(h))>mm(0.75) for h in holes): best=(int(x),int(y)); break
+                    if inner.contains(pt) and all(pt.distance(Point(h))>mm(0.75) for h in holes) and all(gg.distance(pt)>mm(0.45) for gg,nn in INN if nn!=net): best=(int(x),int(y)); break
                     x+=step
                 y+=step
             if best is None: print("no spot", net, layer, poly.bounds); continue

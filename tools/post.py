@@ -61,7 +61,7 @@ def add_zone(net, layer, poly, prio, conn=pcbnew.ZONE_CONNECTION_FULL, clear=0.3
     if name: z.SetZoneName(name)
     b.Add(z); return z
 
-b.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER); b.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
+b.SetCopperLayerCount(6); b.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER); b.SetLayerType(pcbnew.In4_Cu, pcbnew.LT_POWER); b.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_SIGNAL); b.SetLayerType(pcbnew.In3_Cu, pcbnew.LT_SIGNAL)
 edge = box(mm(OX + 0.6), mm(OY + 0.6), mm(OX + W - 0.6), mm(OY + H - 0.6))
 # 1) power pours following each routed power net (priority by importance: listed order)
 pads_by_net = {}
@@ -94,7 +94,7 @@ full = box(mm(OX + 0.5), mm(OY + 0.5), mm(OX + W - 0.5), mm(OY + H - 0.5))
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     add_zone("GND", layer, full, 0, conn=pcbnew.ZONE_CONNECTION_THERMAL, name="GND pour")
 add_zone("GND", pcbnew.In1_Cu, full, 0, conn=pcbnew.ZONE_CONNECTION_FULL, name="GND plane")
-add_zone("VBUS", pcbnew.In2_Cu, full, 0, conn=pcbnew.ZONE_CONNECTION_FULL, name="VBUS plane")
+add_zone("VBUS", pcbnew.In4_Cu, full, 0, conn=pcbnew.ZONE_CONNECTION_FULL, name="VBUS plane")
 filler = pcbnew.ZONE_FILLER(b); filler.Fill(b.Zones())
 
 # 3) stitching vias where the same net is filled on top and bottom (GND grid 4 mm; power nets 2.5 mm)
@@ -119,7 +119,7 @@ n_st = 0
 IDX = neck.Index(b)
 def via_ok(net, pos):
     g = Point(pos.x, pos.y).buffer(mm(0.3))
-    return IDX.clear(pcbnew.F_Cu, g, net, mm(0.3)) and IDX.clear(pcbnew.B_Cu, g, net, mm(0.3))
+    return all(IDX.clear(l, g, net, mm(0.3)) for l in (pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu))
 for net, step, layers in [("GND", 4.0, (pcbnew.F_Cu, pcbnew.B_Cu))] + [(n, 2.5, (pcbnew.F_Cu, None)) for n in POWER]:
     xs = [i * step for i in range(1, int(W / step))]; ys = [j * step for j in range(1, int(H / step))]
     for x in xs:

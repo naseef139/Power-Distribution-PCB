@@ -25,7 +25,12 @@ def ok(l,g,net):
     for gg,n in items[l]:
         if n!=net and gg.distance(g)<CLR: return False
     return True
+INN=[]
+for t in b.GetTracks():
+    if t.Type()!=pcbnew.PCB_VIA_T and t.GetLayer() in (pcbnew.In2_Cu,pcbnew.In3_Cu):
+        INN.append((LineString([(t.GetStart().x,t.GetStart().y),(t.GetEnd().x,t.GetEnd().y)]).buffer(t.GetWidth()/2),t.GetNetname()))
 def okhole(g,net):
+    if any(n!=net and gg.distance(g)<mm(0.4) for gg,n in INN): return False
     return all(gg.distance(g)>=HCLR for gg,n in holes)
 def add_track(l,pts,w,net):
     for u,v in zip(pts,pts[1:]):

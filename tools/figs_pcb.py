@@ -37,7 +37,7 @@ for name, (x0, y0, x1, y1), k in BLK:
 Image.alpha_composite(im, ov).convert("RGB").save(D + "pcb_blocks.png")
 # ---- copper layers 2x2
 tiles = []
-for layer, col in [("F.Cu", (200, 60, 50)), ("In1.Cu", (60, 140, 90)), ("In2.Cu", (200, 150, 40)), ("B.Cu", (60, 90, 200))]:
+for layer, col in [("F.Cu", (200, 60, 50)), ("In2.Cu", (140, 70, 170)), ("In3.Cu", (40, 140, 160)), ("B.Cu", (60, 90, 200))]:
     svg = "/tmp/ly.svg"
     subprocess.run(["kicad-cli", "pcb", "export", "svg", "--layers", "Edge.Cuts," + layer, "--black-and-white",
                     "--page-size-mode", "2", "--exclude-drawing-sheet", "-o", svg, PCB], capture_output=True)
@@ -46,7 +46,7 @@ for layer, col in [("F.Cu", (200, 60, 50)), ("In1.Cu", (60, 140, 90)), ("In2.Cu"
     rgb = np.ones(a.shape + (3,)) * 255
     for i in range(3): rgb[..., i] = 255 - (1 - a) * (255 - col[i])
     t = Image.fromarray(rgb.astype(np.uint8))
-    lab = Image.new("RGB", (t.size[0], 60), (20, 33, 61)); ImageDraw.Draw(lab).text((16, 10), {"F.Cu": "F.Cu - top copper", "In1.Cu": "In1.Cu - GND plane", "In2.Cu": "In2.Cu - VBUS plane", "B.Cu": "B.Cu - bottom copper"}[layer], font=ImageFont.truetype(FONT, 34), fill="white")
+    lab = Image.new("RGB", (t.size[0], 60), (20, 33, 61)); ImageDraw.Draw(lab).text((16, 10), {"F.Cu": "F.Cu - top copper", "In2.Cu": "In2.Cu - inner signals", "In3.Cu": "In3.Cu - inner signals", "B.Cu": "B.Cu - bottom copper"}[layer], font=ImageFont.truetype(FONT, 34), fill="white")
     tile = Image.new("RGB", (t.size[0], t.size[1] + 60), "white"); tile.paste(lab, (0, 0)); tile.paste(t, (0, 60)); tiles.append(tile)
 tw, th = tiles[0].size; g = 24
 grid = Image.new("RGB", (2 * tw + g, 2 * th + g), (247, 248, 245))

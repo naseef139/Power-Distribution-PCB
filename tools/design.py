@@ -60,9 +60,9 @@ LM51772 = k.custom_ic("manriix:LM51772", "U",
     desc="55V 4-switch buck-boost controller with I2C, VQFN-40 RHA")
 TPS16630 = k.custom_ic("manriix:TPS16630", "U",
     [("1,2", "IN", P), ("5", "P_IN", P), ("6", "UVLO", P), ("7", "OVP", P), ("9", "dVdT", P), ("10", "ILIM", P),
-     ("11", "MODE", P), ("12", "SHDN", P)],
+     ("11", "MODE", P), ("12", "SHDN", P), ("3,4", "NC (tied to IN)", P)],
     [("17,18", "OUT", P), ("14", "FLT", P), ("16", "PGOOD", P), ("13", "IMON", P), ("8,25", "GND", P),
-     ("3,4,15,19,20,21,22,23,24", "NC", P)],
+     ("15,19,20,21,22,23,24", "NC", P)],
     width=15.24, footprint="Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias", datasheet=TI + "TPS1663",
     desc="60V 6A eFuse with adjustable OVP cut-off, VQFN-24 RGE")
 INA238 = k.custom_ic("manriix:INA238", "U",
@@ -465,7 +465,7 @@ def load_outputs():
         s.part("manriix:TPS16630", "U%d" % (b + 1), "TPS16630RGER", x + 55, y + 35, {
             "1": src, "2": src, "5": src, "6": n("UV"), "7": n("OV"), "9": n("DVDT"), "10": n("ILIM"), "11": "GND",
             "12": en, "17": out, "18": out, "14": flt, "16": "NC", "13": "NC", "8": "GND", "25": "GND",
-            "3": "NC", "4": "NC", "15": "NC", "19": "NC", "20": "NC", "21": "NC", "22": "NC", "23": "NC", "24": "NC"},
+            "3": src, "4": src, "15": "NC", "19": "NC", "20": "NC", "21": "NC", "22": "NC", "23": "NC", "24": "NC"},
             ds=TI + "TPS1663")
         R(s, "R%d" % (b + 1), fmtk(r1) + " 1%", x, y, src, n("UV"))
         R(s, "R%d" % (b + 2), fmtk(r2) + " 1%", x + 12, y, n("UV"), n("OV"))

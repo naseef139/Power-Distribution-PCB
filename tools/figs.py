@@ -69,16 +69,18 @@ fig.savefig(OUT + "budget.png", dpi=170, bbox_inches="tight"); plt.close(fig)
 
 # ---------- stackup ----------
 fig, ax = plt.subplots(figsize=(8, 2.8)); ax.axis("off"); ax.set_xlim(0, 100); ax.set_ylim(0, 30)
-layers = [("F.Cu  - 2 oz (70 um) - power pours, parts", 1.6, "#c8873a"), ("Prepreg 0.2 mm", 2.4, "#dfe8c8"),
-          ("In1.Cu - 1 oz - solid GND plane", 1.2, "#c8873a"), ("Core 1.0 mm", 7, "#e8efd6"),
-          ("In2.Cu - 1 oz - VBUS / rail pours, signals", 1.2, "#c8873a"), ("Prepreg 0.2 mm", 2.4, "#dfe8c8"),
-          ("B.Cu  - 2 oz (70 um) - power pours, thermal spreading", 1.6, "#c8873a")]
+layers = [("F.Cu  - 2 oz - parts, power pours, signals", 1.4, "#c8873a"), ("Prepreg", 1.6, "#dfe8c8"),
+          ("In1.Cu - 1 oz - solid GND plane", 1.0, "#c8873a"), ("Core", 3.2, "#e8efd6"),
+          ("In2.Cu - 1 oz - signals", 1.0, "#c8873a"), ("Prepreg", 1.6, "#dfe8c8"),
+          ("In3.Cu - 1 oz - signals", 1.0, "#c8873a"), ("Core", 3.2, "#e8efd6"),
+          ("In4.Cu - 1 oz - solid VBUS plane (24 V bus)", 1.0, "#c8873a"), ("Prepreg", 1.6, "#dfe8c8"),
+          ("B.Cu  - 2 oz - signals, GND pour, thermal spreading", 1.4, "#c8873a")]
 yy = 27
 for name, h, c in layers:
     yy -= h + 0.6
     ax.add_patch(Rectangle((5, yy), 40, h, fc=c, ec="none"))
     ax.text(48, yy + h / 2, name, va="center", fontsize=8.5, color=INK)
-ax.text(5, 1, "4-layer, 1.6 mm, ENIG. Matches the Board Setup in manriix-power.kicad_pcb.", fontsize=7.5, color=INK2)
+ax.text(5, 1, "6-layer, 1.6 mm, ENIG. Matches the Board Setup in manriix-power.kicad_pcb.", fontsize=7.5, color=INK2)
 fig.savefig(OUT + "stackup.png", dpi=170, bbox_inches="tight"); plt.close(fig)
 
 # ---------- proposed floorplan ----------

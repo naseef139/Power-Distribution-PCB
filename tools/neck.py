@@ -13,7 +13,7 @@ def pad_geom(pad):
     bb = pad.GetBoundingBox(); return box(bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())
 class Index:
     def __init__(self, b):
-        self.items = {pcbnew.F_Cu: [], pcbnew.B_Cu: []}
+        self.items = {pcbnew.F_Cu: [], pcbnew.B_Cu: [], pcbnew.In2_Cu: [], pcbnew.In3_Cu: []}
         for fp in b.GetFootprints():
             for pad in fp.Pads():
                 g = pad_geom(pad); key = pad.GetNetname() or ("nc:%s:%s" % (fp.GetReference(), pad.GetNumber()))

@@ -36,6 +36,15 @@ for t in list(b.GetTracks()):
     elif t.GetLayer() in items:
         s, e = t.GetStart(), t.GetEnd()
         items[t.GetLayer()].append([LineString([(s.x, s.y), (e.x, e.y)]).buffer(t.GetWidth() / 2), t.GetNetname(), "trk", t, True])
+INNER = []
+for t in list(b.GetTracks()):
+    if t.Type() != pcbnew.PCB_VIA_T and t.GetLayer() in (pcbnew.In2_Cu, pcbnew.In3_Cu):
+        s_, e_ = t.GetStart(), t.GetEnd(); INNER.append((LineString([(s_.x, s_.y), (e_.x, e_.y)]).buffer(t.GetWidth() / 2), t.GetNetname()))
+INNER_T = shapely.STRtree([g for g, n in INNER]) if INNER else None
+def inner_hit(g, net, clr):
+    if INNER_T is None: return False
+    gc = g.buffer(clr)
+    return any(INNER[j][1] != net and INNER[j][0].intersects(gc) for j in INNER_T.query(gc))
 def rebuild():
     return {l: shapely.STRtree([it[0] for it in v]) for l, v in items.items()}
 trees = rebuild()
@@ -67,6 +76,9 @@ def route(net, a, c, al, cl, width, to_plane=False, win=6.0, soft=None, ripable=
                 (sg if (soft and it[2] in ("trk", "via") and (ripable is None or ripable(it[1]))) else hg).append(it[0])
                 if not (soft and it[2] == "via" and (ripable is None or ripable(it[1]))): vobs.append(it[0])
             elif it[2] == "via": vobs.append(it[0])
+        if INNER_T is not None and l == L[0]:
+            for j in INNER_T.query(wb):
+                if INNER[j][1] != net: vobs.append(INNER[j][0])
         h = ~inside.copy()
         if hg: h |= shapely.contains_xy(unary_union(hg).buffer(mm(CLR + 0.005) + width / 2), XX, YY)
         cst = np.zeros(h.shape, np.float32)
@@ -151,6 +163,8 @@ def add(net, res, width):
             it = [Point(*v).buffer(mm(VIA_D) / 2), net, "via", ("v", v) if l == L[0] else ("vx",), True]; items[l].append(it); mine.append(it)
     return mine
 def clean(net, res, width):
+    for v in res[1]:
+        if inner_hit(Point(*v).buffer(mm(VIA_D) / 2), net, mm(CLR)): return False
     for layer, g, _ in geoms_of(res, width):
         if conflicts(layer, g, net, mm(CLR), ("pad", "via", "trk")): return False
     return True

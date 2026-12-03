@@ -149,7 +149,7 @@ def run(b):
             for u, v in zip(pts2, pts2[1:]):
                 if u != v and not idx.clear(layer, LineString([u, v]).buffer(mm(W_TR) / 2), net, mm(0.2)): okgeo = False
         for v in vias:
-            for layer in L:
+            for layer in idx.items:
                 if not idx.clear(layer, Point(*v).buffer(mm(VIA_D) / 2), net, mm(0.2)): okgeo = False
         if not okgeo: fail += 1; continue
         for layer, pts in segs:

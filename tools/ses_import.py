@@ -1,7 +1,7 @@
 """Import a Freerouting .ses session into a board (headless replacement for KiCad's SES import).
 Units in the session are 0.1 um with Y inverted."""
 import re, pcbnew
-LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu, "In2.Cu": pcbnew.In2_Cu, "B.Cu": pcbnew.B_Cu}
+LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu, "In2.Cu": pcbnew.In2_Cu, "In3.Cu": pcbnew.In3_Cu, "In4.Cu": pcbnew.In4_Cu, "B.Cu": pcbnew.B_Cu}
 def tokens(s):
     return re.findall(r'"[^"]*"|\(|\)|[^\s()]+', s)
 def parse(s):

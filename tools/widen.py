@@ -21,13 +21,13 @@ def widen(b, nets, widths=(2.0, 1.5, 1.2, 1.0, 0.8, 0.6, 0.45)):
                 g = None
             if g is None:
                 bb = pad.GetBoundingBox(); g = box(bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())
-            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu):
                 if pad.IsOnLayer(layer) or pad.HasHole(): add(layer, g, pad.GetNetname())
     segs = []
     for t in b.GetTracks():
         if t.Type() == pcbnew.PCB_VIA_T:
             g = Point(t.GetPosition().x, t.GetPosition().y).buffer(t.GetWidth() / 2)
-            for layer in (pcbnew.F_Cu, pcbnew.B_Cu): add(layer, g, t.GetNetname())
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu): add(layer, g, t.GetNetname())
         else:
             s, e = t.GetStart(), t.GetEnd()
             g = LineString([(s.x, s.y), (e.x, e.y)]).buffer(t.GetWidth() / 2)

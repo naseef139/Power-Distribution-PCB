@@ -34,6 +34,9 @@ for m in re.finditer(r'\(comp \(ref "([^"]+)"\)\s*\(value "([^"]*)"\)', net_s): 
 import shutil
 shutil.copy(os.path.dirname(os.path.abspath(__file__)) + "/template.kicad_pcb", PCB)
 board = pcbnew.LoadBoard(PCB)
+board.SetCopperLayerCount(6)
+for _l in (pcbnew.In2_Cu, pcbnew.In3_Cu): board.SetLayerType(_l, pcbnew.LT_SIGNAL)
+for _l in (pcbnew.In1_Cu, pcbnew.In4_Cu): board.SetLayerType(_l, pcbnew.LT_POWER)
 
 netobj = {}
 for n in nets:
@@ -232,12 +235,13 @@ pending = small[:]
 while pending:
     pending.sort(key=lambda r: -sum(1 for k, (n, t) in PARTS[r][4].items() if n not in GLOBAL and n != 'GND'
                                      for m in [n] if any(r2 in placed for r2, _ in nets.get(n, nets.get(next((x for x in nets if x.endswith('/' + n)), ''), [])))))
-    ctrl = [p for p in pending if p in CTRL]
+    ctrl = [p for p in pending if p in CTRL or (p.startswith('U') and float(__import__('os').environ.get('URING', 0.0)) > 0)]
     r = ctrl[0] if ctrl else pending[0]; pending.remove(r)
-    CUR_GAP = DENSE_GAP if (r not in CH_OF and sheet_region(r) in DENSE) else 0.35
+    CUR_GAP = DENSE_GAP if (r not in CH_OF and sheet_region(r) in DENSE) else float(__import__('os').environ.get('OGAP', 0.35))
     tx, ty = target(r)
-    if place_near(r, tx, ty, region(r)) and r in CTRL:
-        bx = bbox(FP[r]); occ.append((bx[0] - RING, bx[1] - RING, bx[2] + RING, bx[3] + RING))
+    if place_near(r, tx, ty, region(r)) and (r in CTRL or r.startswith('U')):
+        rg = RING if r in CTRL else float(__import__('os').environ.get('URING', 0.0))
+        bx = bbox(FP[r]); occ.append((bx[0] - rg, bx[1] - rg, bx[2] + rg, bx[3] + rg))
 CUR_GAP = 0.35
 
 # ---------------------------------------------------------------- silkscreen
