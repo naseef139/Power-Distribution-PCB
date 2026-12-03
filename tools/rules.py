@@ -26,9 +26,9 @@ def cls(name, track, clear, via_d, via_drill, color):
             "name": name, "pcb_color": color, "schematic_color": "rgba(0, 0, 0, 0.000)",
             "track_width": track, "via_diameter": via_d, "via_drill": via_drill, "wire_width": 6}
 d = json.load(open(PRO))
-d["net_settings"]["classes"] = [cls("Default", 0.2, 0.2, 0.6, 0.3, "rgba(0, 0, 0, 0.000)"),
-                                cls("Drive", 0.3, 0.2, 0.6, 0.3, "rgba(194, 120, 10, 0.800)"),
-                                cls("Power", 0.3, 0.2, 0.6, 0.3, "rgba(15, 118, 110, 0.800)")]
+d["net_settings"]["classes"] = [cls("Default", 0.2, 0.15, 0.6, 0.3, "rgba(0, 0, 0, 0.000)"),
+                                cls("Drive", 0.3, 0.15, 0.6, 0.3, "rgba(194, 120, 10, 0.800)"),
+                                cls("Power", 0.3, 0.15, 0.6, 0.3, "rgba(15, 118, 110, 0.800)")]
 d["net_settings"]["netclass_patterns"] = ([{"netclass": "Power", "pattern": n} for n in POWER] +
                                           [{"netclass": "Drive", "pattern": n} for n in DRIVE])
 r = d["board"]["design_settings"]["rules"]

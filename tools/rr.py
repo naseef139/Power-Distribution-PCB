@@ -9,7 +9,8 @@ P, REP = sys.argv[1], sys.argv[2]
 import os; RIP = os.environ.get("RIP", "1") == "1"
 CL = json.load(open("/tmp/classes.json")); POWER = set(CL["POWER"]); DRIVE = set(CL["DRIVE"])
 L = [pcbnew.F_Cu, pcbnew.B_Cu]; PLANE = {"GND", "VBUS"}
-G = mm(0.1); CLR = 0.2; VIA_D, VIA_DR = 0.6, 0.3
+G = mm(0.1); import os
+CLR = float(os.environ.get('CLR', 0.2)); VIA_D, VIA_DR = float(os.environ.get('VIA_D', 0.6)), float(os.environ.get('VIA_DR', 0.3))
 b = pcbnew.LoadBoard(P)
 fps = {f.GetReference(): f for f in b.GetFootprints()}
 edge = b.GetBoardEdgesBoundingBox()
@@ -175,7 +176,7 @@ def chains(dead):
 
 def transaction(net, a, c, al, cl, width, plane, d):
     global trees
-    for w in [x for x in (width, mm(0.25), mm(0.2)) if x <= width]:
+    for w in [x for x in (width, mm(0.25), mm(0.2), mm(0.15)) if x <= width]:
         for soft in ((None, 250.0) if RIP else (None,)):
             res = route(net, a, c, al, cl, w, to_plane=plane, win=7 if d < mm(25) else 4, soft=soft)
             if not res: continue
@@ -188,7 +189,7 @@ def transaction(net, a, c, al, cl, width, plane, d):
             for rnet, lay, p, q in chains(ripped):
                 rw = mm(0.5) if rnet in POWER else mm(0.3) if rnet in DRIVE else mm(0.2)
                 done = False
-                for ww in [x for x in (rw, mm(0.2)) if x <= rw]:
+                for ww in [x for x in (rw, mm(0.2), mm(0.15)) if x <= rw]:
                     r2 = route(rnet, p, q, [lay], [lay], ww, win=5)
                     if r2 and plan(rnet, r2, ww, False, txn) is not None:
                         trees = rebuild(); done = True; break
