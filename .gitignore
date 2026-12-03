@@ -8,3 +8,6 @@ _autosave-*
 *-bak
 ~*
 # fab/ holds the JLCPCB order files (kept in git so they can be downloaded directly)
+__pycache__/
+*.pyc
+.history/
