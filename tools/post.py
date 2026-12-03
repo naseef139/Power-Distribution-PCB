@@ -31,7 +31,19 @@ if len(sys.argv) > 1:
         if _math.dist((_q["1"].x, _q["1"].y), (_a.x, _a.y)) > _math.dist((_q["1"].x, _q["1"].y), (_c.x, _c.y)):
             _r.SetOrientationDegrees(_ang + 180)
         print("R830 placed where RN802 pads 1/8 were")
-    print("imported tracks/vias", ses_import.imp(b, sys.argv[1]))
+    import os as _os
+    if _os.environ.get("TRACKS_FROM"):
+        _src = pcbnew.LoadBoard(_os.environ["TRACKS_FROM"]); _n = 0
+        for _t in list(_src.GetTracks()):
+            _net = b.FindNet(_t.GetNetname())
+            if _t.Type() == pcbnew.PCB_VIA_T:
+                _v = pcbnew.PCB_VIA(b); _v.SetPosition(_t.GetPosition()); _v.SetWidth(_t.GetWidth()); _v.SetDrill(_t.GetDrillValue())
+            else:
+                _v = pcbnew.PCB_TRACK(b); _v.SetStart(_t.GetStart()); _v.SetEnd(_t.GetEnd()); _v.SetWidth(_t.GetWidth()); _v.SetLayer(_t.GetLayer())
+            _v.SetNet(_net); b.Add(_v); _n += 1
+        print("imported tracks/vias", _n, "from rerouted board")
+    else:
+        print("imported tracks/vias", ses_import.imp(b, sys.argv[1]))
 print("tracks", len(b.GetTracks()))
 CL = json.load(open('/tmp/classes.json'))
 POWER = CL["POWER"]

@@ -243,7 +243,7 @@ T(["Property", "Value"], [
     ["Routed", "%s tracks, %s vias (%s stitching), %s copper pour zones" % (PCBS["tracks"], PCBS["vias"], PCBS["stitch"], PCBS["zones"])],
     ["DRC", PCBS["drc_summary"]]], [35, 135])
 if PCBS["open"]:
-    P("<b>Connections still open.</b> The autorouter left %d connections unrouted. They show as ratsnest lines in KiCad: route them by hand (press X on a pad), then re-run DRC. Most are short hops between neighbouring pads of the same net." % sum(n for _, n in PCBS["open"]))
+    P("<b>Connections still open.</b> The autorouter left %d connections unrouted. They show as ratsnest lines in KiCad: route them by hand (press X on a pad), then re-run DRC. Almost all of them sit at the fine-pitch pins of the six regulator controllers (U201/U301 LM5177, U401/U501 LM5145, U901/U951 LM51772): gate-drive (HO/LO/HB/SW), soft-start, compensation and their GND pads. Route these by hand with short, direct tracks; gate-drive loops should be kept as short as possible anyway." % sum(n for _, n in PCBS["open"]))
     T(["Net", "Open connections"], [[n, str(c)] for n, c in PCBS["open"][:25]] + ([["(others)", str(sum(c for _, c in PCBS["open"][25:]))]] if len(PCBS["open"]) > 25 else []), [120, 50])
 I("pcb_top.png", "Top side (rendered from the Gerber layers: ENIG pads, green mask, white silkscreen).", 170)
 I("pcb3d_iso.png", "3D model of the assembled board (manriix-power_3D.step), seen from the battery-input corner.", 170)
