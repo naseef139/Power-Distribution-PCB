@@ -13,7 +13,7 @@ for k,L in enumerate([pcbnew.F_Cu,pcbnew.B_Cu]):
         if abs(s.x/1e6-cx)>R+2 and abs(e.x/1e6-cx)>R+2: continue
         col='red' if t.GetNetname()==net else 'gray'
         if t.Type()==pcbnew.PCB_VIA_T: a.add_patch(Circle((s.x/1e6,s.y/1e6),t.GetWidth()/2e6,color=col,alpha=.6))
-        elif t.GetLayer()==L: a.plot([s.x/1e6,e.x/1e6],[s.y/1e6,e.y/1e6],color=col,lw=t.GetWidth()/1e6*72*8/(2*R)*3.0,solid_capstyle='round',alpha=.7)
+        elif t.GetLayer()==L: a.plot([s.x/1e6,e.x/1e6],[s.y/1e6,e.y/1e6],color=col,lw=t.GetWidth()/1e6*72*8/(2*R),solid_capstyle='round',alpha=.7)
     for ff in b.GetFootprints():
         for q in ff.Pads():
             if not q.IsOnLayer(L): continue
