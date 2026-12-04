@@ -1,15 +1,15 @@
 # Manriix AMR Power PCB – design review error register
 
-This is the working list of every problem found on the board, kept until the board is ready to order. Each item gets an ID, a severity, the evidence for it, the fix (without redesigning the board) and a status. Change the status when an item is fixed, then re-run the check listed under **Verify** for it.
+This is the working list of every problem found on the board, kept until the board is ready to order. Each item has an ID, a severity, the evidence for it, the fix (without redesigning the board) and a status. When an item is fixed, change its status and re-run the check listed for it.
 
 | | |
 |---|---|
-| Board | `manriix-power.kicad_pcb`, branch `v4-power-rework` (commit 6d3cbe9), 196 x 156 mm, 6 layers |
-| Review date | 2026-12-04, review 1 of the v4 layout |
-| Method | Project skill `/kicad` (`.claude/skills/kicad/SKILL.md`), workflow and contract. See "Verification basis" below for what could and could not be run. |
-| Verdict | **NOT READY FOR FABRICATION.** 14 connections are still unrouted (E-01), several decoupling and bootstrap capacitors are too far from their ICs (E-02 to E-05), and the fab files are out of date (E-08). |
+| Board | `manriix-power.kicad_pcb`, branch `v4-power-rework`, 196 x 156 mm, 6 layers |
+| Review date | Review 1: 2026-12-04. Fix pass 1: 2026-12-04 |
+| Method | Project skill `/kicad` (`.claude/skills/kicad/SKILL.md`), workflow and contract. "Verification basis" below lists what could and could not be run. |
+| Verdict | **NOT READY FOR FABRICATION.** New critical item: the XT30 output connectors are probably wired with reversed polarity (E-15). 5 connections still need hand-routing (E-01). The decoupling, silkscreen and copper-island fixes are done. |
 
-Severity: **Blocker** = the board won't work or can't be ordered. **Major** = it will probably work but is out of spec or risky; fix before ordering. **Minor** = worth fixing if it's cheap. **Info** = checked and acceptable.
+Severity: **Critical** = could damage connected equipment. **Blocker** = the board won't work or can't be ordered. **Major** = it will probably work but is out of spec or risky; fix before ordering. **Minor** = worth fixing if it's cheap. **Info** = checked and acceptable.
 
 ---
 
@@ -17,41 +17,53 @@ Severity: **Blocker** = the board won't work or can't be ordered. **Major** = it
 
 | ID | Sev. | Area | Problem | Evidence | Fix (no redesign) | Status |
 |---|---|---|---|---|---|---|
-| E-01 | Blocker | Routing | 14 connections are still unrouted (list in section 2). | KiCad DRC: `unconnected_items` = 14, 0 clearance or short errors | Route by hand in KiCad with the interactive router (X), then press B and run DRC | Open |
-| E-02 | Major | Placement | The decoupling capacitors for the USB-I2C bridge and the three I/O expanders sit in a cluster near (35-42, 94-98) mm, far from their chips: **C805 / C806 → U803 (MCP2221A) VDD pin 1: 24 / 21 mm**, **C807 → U804 pin 24: 33 mm**, **C808 → U805: 27 mm**, **C809 → U806: 24 mm**. They should be about 2 mm away. | Pad-to-pin distance from the board (section 3) | Move each 0603 next to its chip's VDD/GND pins and reroute the two short tracks | Open |
-| E-03 | Major | Gate drive | The high-side bootstrap capacitors are too far from their controllers' HB/SW pins: **C907, C957 (LM51772 HB1): 17.8 mm**, **C205, C305 (LM5177 HB1): 13.8 mm**, **C206, C306 (HB2): 11.4 mm**. A long bootstrap loop adds inductance in the gate-drive path and can cause ringing and HB-SW overshoot. Target: under 3 mm. | Pad-to-pin distance (section 3) | Move each bootstrap capacitor next to the HB/SW pin pair and route HB and SW as a short pair | Open |
-| E-04 | Major | Gate drive | The LM5177 VCC capacitor (C204 / C304, 47 µF) is 8.5 mm from VCC pin 31. VCC supplies the gate drivers, so the capacitor belongs right at pins 31/30 (PGND). On U201, pin 31 is also one of the open connections. | Pad-to-pin distance; E-01 list | Move C204 / C304 next to pins 30/31 | Open |
-| E-05 | Minor | Gate drive | LM51772 VCC1 capacitor C905 is 9.5 mm from pin 1 on U901 (on U951, C955 is 4.6 mm). | Pad-to-pin distance | Move C905 closer, as on U951 | Open |
-| E-06 | Major (check) | Decoupling | Controller VIN / VBUS pins have no local ceramic: the nearest VBUS capacitor is **26.5 mm** from U201/U301 pin 3, **19 mm** from U401/U501 pin 20, **20-22 mm** from U951 pins 36/40, **19 mm** from INA238 U810 pin 8 and **16 mm** from LM5069 U102 pin 9. | Pad-to-pin distance | Check each datasheet's VIN-pin bypass requirement. If a 0.1 µF is required, this is a schematic addition: ask before changing. | Open, needs decision |
-| E-07 | Minor | Gate drive | Gate traces are up to **36 mm** long (A1/A2_LO1); the median is 23 mm. Target is 25 mm or less. | Track length per net | Shorten when re-routing around E-01 / E-03. Optional. | Open |
-| E-08 | Blocker | Fab | Gerber, drill, BOM and CPL files in `fab/` and on the JLCPCB draft come from the old v3 board. | Generated before the v4 rework | Regenerate after E-01 to E-05 are closed, then re-upload to JLCPCB | Open |
-| E-09 | Major | Verification | There is no `datasheets/` folder, so pin-to-pin checks compare against the project's own symbols and can't prove the parts are right (skill DS-001). | — | Put the TI/Infineon/Microchip PDFs in `datasheets/` (list in section 5) and redo the pin-table check | Open |
-| E-10 | Minor | Silkscreen | 119 silkscreen overlap or edge warnings (61 overlap, 38 over copper, 20 past the edge). | DRC | Cosmetic; JLCPCB clips them. Tidy the reference designators if time allows. | Open |
-| E-11 | Info | DRC | 4 hole-clearance warnings inside the USB-C footprint J801. | DRC | Library footprint; allowed by `manriix-power.kicad_dru`. No action. | Accepted |
-| E-12 | Info | DRC | 4 isolated-copper slivers. | DRC | Removed automatically at the final zone fill; check after E-01 | Open |
-| E-13 | Info | Fab | 323 vias in pads (C 248, Q 62, U 7, R 4, D 1, J 1) for the hot-loop and plane connections. | Via-in-pad scan | Order with **Via Covering: Epoxy Filled & Capped** (free on 6 layers at JLCPCB) | Note for order |
-| E-14 | Info | Thermal | LM5145 (U401/U501) exposed pad has 4 thermal vias; LM5177 15, LM51772 10, TPS16630 9-10, TPS54560 6. | Exposed-pad via count | Compare with the TI land-pattern recommendation once the datasheets are present (E-09) | Open |
+| E-15 | **Critical** | Connectors | **All 11 XT30PW-F outputs (J201, J301, J701, J711, J721, J731, J741, J791, J792, J793) may have reversed polarity.** The KiCad library footprint prints **"−" at pad 1 and "+" at pad 2**, and the LCSC/EasyEDA symbol for the matching XT30PW-M also has pin 1 = −, pin 2 = +. Our schematic puts the **positive output on pad 1 and GND on pad 2**. The housing is polarised, so a standard XT30 cable (red = +) would put the rail's GND on the red wire, i.e. −19 V into a Jetson. | Footprint silk vs pad nets, checked on all 11 (section 2b). Not yet confirmed against the AMASS drawing (could not download it). | **First, confirm on a real XT30PW-F:** look at the moulded "+" on the housing and see which PCB pin sits under it (pad 1 is the square pad). If "+" is over pad 2, swap the two nets in the schematic symbol for every XT30 and rework the output copper at each connector. This is a layout change, so it waits for your go-ahead. | **Open, needs your check** |
+| E-01 | Blocker | Routing | 14 connections were unrouted. **9 are closed; 5 remain** (section 2). | KiCad DRC: `unconnected_items` = 5, 0 clearance or short errors | Route the 5 by hand in KiCad (section 2 says what blocks each one) | Open, 5 left |
+| E-02 | Major | Placement | USB-I2C bridge and I/O-expander decoupling capacitors were 20-33 mm from their chips. | Pad-to-pin distance | Moved next to each chip's VDD pin: C805 2.1 mm, C806 2.9, C807 1.9, C808 2.6, C809 1.5 mm. An I2C_SCL track was re-routed around C808. | **Fixed** |
+| E-03 | Major | Gate drive | Bootstrap capacitors were far from the HB/SW pins (11-18 mm). | Pad-to-pin distance | LM5177: C205 3.6 mm, C305 3.3, C206 4.5, C306 5.1 mm (was 11-14). C305's SW side goes through one In3 hop (two vias) because the J2_CSA Kelvin trace sits between the pad and SW1. **LM51772 C907 / C957 (17.8 mm) could not move: there is no free spot within 6 mm of HB1.** | Pad-to-pin distance (section 3) | LM5177 part done; C907/C957 still open |
+| E-04 | Major | Gate drive | The LM5177 VCC capacitor C204 / C304 was 8.5 mm from VCC pin 31. | Pad-to-pin distance | Moved: C204 5.1 mm, C304 4.8 mm. Closer than this needs the pin-31 area re-routed. | Improved; acceptable |
+| E-05 | Minor | Gate drive | LM51772 VCC1 capacitor C905 was 9.5 mm from U901 pin 1. | Pad-to-pin distance | Moved to 4.5 mm, matching C955 on U951 (4.6 mm) | **Fixed** |
+| E-06 | Major (check) | Decoupling | Controller VIN / VBUS pins have no local ceramic (16-27 mm to the nearest VBUS capacitor on U201/U301, U401/U501, U951, U810, U102). The LM5164 VIN capacitor C802 was moved from 8.7 mm to 2.2 mm. | Pad-to-pin distance | Check each datasheet's VIN-pin bypass requirement. If a 0.1 µF is required, this is a schematic addition: ask before changing. | Open, needs decision |
+| E-07 | Minor | Gate drive | Gate traces are up to 36 mm long (A1/A2_LO1); the median is 23 mm. | Track length per net | Optional | Open |
+| E-08 | Blocker | Fab | Fab files were from an older board. | — | **Regenerated 2026-12-04** from the fixed board: Gerbers (13 layers + drill + maps), BOM (115 lines), CPL (339 placements). They must be regenerated **again** after E-15 and E-01, before ordering. | Regenerated; redo before order |
+| E-09 | Major | Verification | There is no `datasheets/` folder (skill DS-001). | — | Put the PDFs in `datasheets/` (list in section 5) | Open |
+| E-10 | Minor | Silkscreen | 118 silkscreen overlap or edge warnings. | DRC | 78 reference designators moved clear of pads and silk, 1 hidden; 33 connector outline segments past the board edge deleted; 6 board labels nudged. All "+"/"−" board labels checked: each is nearest the correct pad. **DRC silk warnings: 0.** | **Fixed** |
+| E-11 | Info | DRC | 4 hole-clearance warnings inside the USB-C footprint J801. | DRC | Library footprint; allowed by `manriix-power.kicad_dru`. | Accepted |
+| E-12 | Info | DRC | Isolated copper slivers. | DRC | Removed a dead A1_SW2 zone fragment near U901 that touched nothing. **DRC isolated copper: 0.** | **Fixed** |
+| E-13 | Info | Fab | Vias in pads for the hot-loop and plane connections (now 326, including 3 new 0.4/0.2 mm ones). | Via-in-pad scan | Order with **Via Covering: Epoxy Filled & Capped** (free on 6 layers at JLCPCB) | Note for order |
+| E-14 | Info | Thermal | Exposed-pad thermal vias: LM5145 4, LM5177 15, LM51772 10, TPS16630 9-10, TPS54560 6. | Exposed-pad via count | Compare with TI's land pattern once the datasheets are present (E-09) | Open |
+| E-16 | Minor | Protection | 12V-B output TVS D501 and the FAN eFuse U721 sit about 40-60 mm from the 12V-B connector J792. Their link (part of E-01) is now a 0.6 mm track on In3, which is fine for the 1 A fan, but a TVS this far from the connector clamps less well. | Placement | At the next placement pass, put D501 next to J792 | Open |
+| E-17 | Info | Fab | 3 vias of 0.4 mm / 0.2 mm drill (U811 pin 7, U815 pin 7, U814 pin 4) and 2 of 0.8 / 0.4 mm (VOUT_12VS link). | Via scan | Within the board rule (min via 0.4 mm) and JLCPCB 6-layer limits | Accepted |
 
 ## 2. Unrouted connections (E-01)
 
-| # | Net | From | To | Note |
+**Closed in fix pass 1:** 12VS_SW island, A2_SW1 (U951 pin 23), INA_ALERT U814↔U813 (routed on In2/In3), I2C_SDA U814 pin 4 (via in pad to the In2 track), PG_12VS, GND U811 / U815 pin 7 (via in pad to In1), VOUT_12VS (TVS island, fan eFuse and output joined).
+
+**Still open: route by hand in KiCad (X, then DRC):**
+
+| # | Net | From | To | What blocks it |
 |---|---|---|---|---|
-| 1 | 12VS_SW | Small piece of SW copper near C506 / U501 | Main SW copper | Join the island; U501 pin 19 must reach SW |
-| 2 | A1_ILC | U901 pin 16 | C904 pin 1 | Fine pitch; move C904 next to the pin |
-| 3 | A2_ILC | U951 pin 16 | C954 pin 1 | Same as #2 |
-| 4 | A2_SW1 | U951 pin 23 (driver return) | A2_SW1 copper | Route alongside A2_HO1 |
-| 5 | INA_ALERT | U814 pin 3 | U813 pin 3 | Open-drain bus, 0.2 mm track is fine |
-| 6 | I2C_SDA | U814 pin 4 | I2C_SDA track on In2 | |
-| 7 | PG_12VS | U501 pin 10 | PG_12VS track on In3 | |
-| 8 | VBUS | U951 pin 36 | VBUS copper / plane | Needs a via to In4 |
-| 9-12 | GND | U811 pin 7, U815 pin 7, two small GND islands | GND plane | Needs a via to In1 |
-| 13-14 | VOUT_12VS | Two pieces of output copper | Each other | Join with a wide track or zone |
+| 1 | A1_ILC | U901 pin 16 | C904 pin 1 (12 mm) | Pin 16 is enclosed on F.Cu by the escape tracks of pins 15 and 17, with a B.Cu track under the pin end. Moving C904 next to the pin does not help. Re-route the pin-15/17 escapes so a via can sit at pin 16. |
+| 2 | A2_ILC | U951 pin 16 | C954 pin 1 (9 mm) | Same as #1 |
+| 3 | VBUS | U951 pin 36 | VBUS copper / In4 plane | No room for a via at the pin (green/red tracks over the top row). Needs one track moved. |
+| 4-5 | GND | U201 / U301 pins 22-23 | GND | These are **ISNSN / ISNSP**. The TI datasheet says to tie them to ground when the current monitor is unused; our design leaves it unused, so tying to GND is correct. They are enclosed by the J1/J2_SW2 driver trace above and the LO2 gate trace under the IC body. Re-route LO2 so pins 22-23 can reach the exposed pad (GND). In review 1 these were listed as "two small GND islands", because DRC reports them at the GND zone anchor (225.5, 30.5). |
 
-## 3. Measured data (review 1)
+## 2b. XT30 polarity check (E-15)
 
-**Schematic to PCB parity: pass.** 341 parts in both, 0 pad-net mismatches, ERC clean (0 errors; only intentional no-connects).
+| Connector | Footprint "+" mark at | Our + net on |
+|---|---|---|
+| J201, J301 (Jetson 19 V) | pad 2 (GND) | pad 1 |
+| J701, J711 (24 V) | pad 2 (GND) | pad 1 |
+| J721 (FAN), J731, J741 (AUX) | pad 2 (GND) | pad 1 |
+| J791, J792 (12 V), J793 (5 V) | pad 2 (GND) | pad 1 |
 
-**Current paths: pass.** DC resistance solved on the actual copper, at the design current:
+The board's own "+"/"−" labels follow our netlist, so the board labels and the footprint's built-in marks now disagree on every output connector.
+
+## 3. Measured data
+
+**Schematic to PCB parity: pass.** 341 parts in both, 0 pad-net mismatches.
+
+**Current paths: unchanged after fix pass 1.** All 46 solved paths are within 0.02 mΩ of review 1; total copper loss is still 2.30 W.
 
 | Path | R (mΩ) | Drop (mV) | Loss (W) |
 |---|---|---|---|
@@ -63,49 +75,47 @@ Severity: **Blocker** = the board won't work or can't be ordered. **Major** = it
 | AUX shunt → eFuse (5 A) | 2.4-3.2 | ≤ 16 | ≤ 0.08 |
 | eFuse outputs (1-6 A) | 2.9-3.0 | ≤ 17.8 | ≤ 0.11 |
 
-Total copper loss at full load is about 2.5 W.
+**Hot loops: pass** (about 12.5 mm on all 10 half-bridges). **Kelvin sensing: pass** (24 sense nets, none touches a power pad).
 
-**Hot loops: pass.** About 12.5 mm on all 10 half-bridges (pad-centre sum). Input ceramics sit directly across the high-side drain and low-side source, with vias in the capacitor pads to the planes.
+**Capacitor pad to IC pin, before → after fix pass 1:**
 
-**Kelvin sensing: pass.** All 24 sense nets go only from a shunt's sense tap (pads 2/3 of `R_2512_Kelvin`) to IC sense pins or the AUX 10 Ω filter resistors. None touches a power pad.
+| Capacitor | IC pin | Before (mm) | After (mm) |
+|---|---|---|---|
+| C805 / C806 | U803 1 (VDD) | 23.9 / 20.5 | 2.1 / 2.9 |
+| C807 | U804 24 | 32.6 | 1.9 |
+| C808 | U805 24 | 26.5 | 2.6 |
+| C809 | U806 24 | 24.2 | 1.5 |
+| C204 / C304 | U201 / U301 31 (VCC) | 8.5 | 5.1 / 4.8 |
+| C205 / C305 | U201 / U301 35 (HB1) | 13.8 | 3.6 / 3.3 |
+| C206 / C306 | U201 / U301 26 (HB2) | 11.4 | 4.5 / 5.1 |
+| C905 | U901 1 (VCC1) | 9.5 | 4.5 |
+| C802 | U801 2 (VIN) | 8.7 | 2.2 |
+| C907 / C957 | U901 / U951 25 (HB1) | 17.8 | 17.8 (no room) |
 
-**Decoupling and bootstrap distances (capacitor pad to IC pin):**
-
-| IC pin | Capacitor | mm | | IC pin | Capacitor | mm |
-|---|---|---|---|---|---|---|
-| U803 1 (VDD) | C805 / C806 | 23.9 / 20.5 | | U201/U301 35 (HB1) | C205 / C305 | 13.8 |
-| U804 24 (VCC) | C807 | 32.6 | | U201/U301 26 (HB2) | C206 / C306 | 11.4 |
-| U805 24 | C808 | 26.5 | | U901/U951 25 (HB1) | C907 / C957 | 17.8 |
-| U806 24 | C809 | 24.2 | | U901/U951 31 (HB2) | C908 / C958 | 6.5 |
-| U201/U301 31 (VCC) | C204 / C304 | 8.5 | | U401/U501 17 (BST) | C406 / C506 | 3.7 |
-| U901 1 (VCC1) | C905 | 9.5 | | U601 1 (BOOT) | C603 | 6.9 |
-| INA238 6 (VS) | C811-C816 | 2.9-5.1 | | U601 2 (VIN) | C604 | 4.0 |
-
-**Tracks and vias:** 0.15-2.0 mm tracks; vias 0.6/0.3 mm (2433) and 0.5/0.25 mm (48), both within JLCPCB 6-layer limits. The narrow tracks found on power nets (0.15-0.45 mm) are sense or control connections to IC pins (VBAT_IN to the LM74700, SW to the controller SW pins), not current paths. The current-path solve above confirms this, so they are not errors.
+**DRC after fix pass 1:** 0 clearance/short errors, 5 unconnected, 4 accepted hole flags (E-11), 0 silkscreen, 0 isolated copper.
 
 ## 4. Likely false positives (triaged)
 
-* DRC hole clearance inside J801 USB-C: this is the library footprint (see E-11).
+* DRC hole clearance inside J801 USB-C: library footprint (E-11).
 * "Power net track under 0.5 mm": these are pin taps, not current paths (section 3).
-* Courtyard overlaps: none on this layout (the earlier ones from the capacitor stacks were fixed by spacing them 3.3 mm apart).
+* The GND zone-to-zone "unconnected" items at (225.5, 30.5) are the anchor point of the GND pour; the real gaps were U201/U301 pins 22-23 (section 2).
 
 ## 5. Verification basis and what was not done
 
 | Check in the skill's contract | Done? | Notes |
 |---|---|---|
-| `datasheets/` present | **No** | E-09. Needed: LM5177, LM51772, LM5145, TPS54560B, LM5069, LM74700-Q1, TPS16630, INA238, LM5164, TCA9535, MCP2221A, USBLC6-2, BSC028N06LS3, CSD18540Q5B, CSD19536KTT. |
-| `analyze_schematic.py`, `analyze_pcb.py --full`, `cross_analysis.py`, `analyze_thermal.py`, `analyze_gerbers.py` | **Not run** | Only `SKILL.md` was supplied; the skill's `scripts/` folder (kicad-happy analyzers) is not in the project. The same checks were done with the project's own pcbnew scripts: `review_checks.py`, `irbatch.py`, the hot-loop script and the DRC/ERC scripts. |
-| KiCad DRC / ERC | Done | pcbnew `WriteDRCReport` (KiCad 7 python) and project ERC (`erc.py`, `check.py`) |
+| `datasheets/` present | **No** | E-09. Needed: LM5177, LM51772, LM5145, TPS54560B, LM5069, LM74700-Q1, TPS16630, INA238, LM5164, TCA9535, MCP2221A, USBLC6-2, BSC028N06LS3, CSD18540Q5B, CSD19536KTT, AMASS XT30PW-F. |
+| kicad-happy analyzers | **Not run** | Only `SKILL.md` was supplied. The same checks were done with the project's own pcbnew scripts (`review_checks.py`, `irbatch.py`, hot-loop, DRC/ERC). |
+| KiCad DRC / ERC | Done | pcbnew `WriteDRCReport` (KiCad 7 python) |
 | Schematic ↔ PCB parity | Done | 341/341 parts, 0 mismatches |
-| Raw-file spot check of IC pinouts | Consistency only | Pins match the project symbols. Checking against the datasheet pin tables needs E-09. LM5177 pin functions (CSA/CSB/SW1/ISNS) were checked against TI's online pin table. |
-| Thermal | Estimate only | Copper loss about 2.5 W; FET estimates in `thermal.py` / docs section 8b |
-| EMC, SPICE | Not performed | Those skills are not installed |
-| Lifecycle audit | Not performed | Inactive by default (needs network/API keys) |
-| Gerbers | Not run | `fab/` is out of date (E-08) |
-| Previous review delta | Done | Against the v3 four-test review: input path 13 mΩ / 47 mΩ → 0.11 / 0.15 mΩ, hot loops 30-75 mm → 12.5 mm, Kelvin errors up to 430 mV → separate sense nets, AUX 5 A through an 0603 0 Ω → removed |
+| IC pinouts against datasheets | LM5177 done | **All 38 LM5177 pins match TI's pin table** (SNVSBU4): BIAS from VOUT, IMONOUT/DTRK/SYNC/MODE to VCC, ISNSP/ISNSN to GND (monitor unused), PowerPAD to GND. Others need E-09. |
+| Thermal | Estimate only | Copper loss 2.30 W |
+| EMC, SPICE, lifecycle audit | Not performed | Not installed / needs network |
+| Gerbers | Regenerated | 18 files; regenerate again before ordering (E-08) |
 
 ## 6. Change log
 
 | Date | Change |
 |---|---|
 | 2026-12-04 | Review 1 of the v4 layout: register created, E-01 to E-14 logged |
+| 2026-12-04 | Fix pass 1: E-02, E-05, E-10, E-12 fixed; E-03, E-04 improved; E-01 cut from 14 to 5; fab files regenerated; LM5177 pinout verified against TI; new E-15 (XT30 polarity, critical), E-16, E-17 |

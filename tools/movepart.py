@@ -1,6 +1,6 @@
 """Move a small part to the free spot nearest its pins of interest, drop the tracks on its old pads."""
 import pcbnew, sys, math
-P='/mnt/user-data/outputs/Power-PCB/manriix-power.kicad_pcb'; b=pcbnew.LoadBoard(P); mm=pcbnew.FromMM
+import os; P=os.environ.get('BRD','/mnt/user-data/outputs/Power-PCB/manriix-power.kicad_pcb'); b=pcbnew.LoadBoard(P); mm=pcbnew.FromMM
 ref, tx, ty = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]); R=float(sys.argv[4]) if len(sys.argv)>4 else 3
 f=[x for x in b.GetFootprints() if x.GetReference()==ref][0]
 def cy(fp):
@@ -35,4 +35,4 @@ if not best: print("no spot"); sys.exit(1)
 x,y,rot=best; f.SetOrientationDegrees(rot); f.SetPosition(pcbnew.VECTOR2I(mm(round(x*20)/20),mm(round(y*20)/20)))
 dead=[t for t in trk if t.Type()!=pcbnew.PCB_VIA_T and any(t.GetNetname()==n and (math.dist((t.GetStart().x,t.GetStart().y),(px,py))<mm(0.3) or math.dist((t.GetEnd().x,t.GetEnd().y),(px,py))<mm(0.3)) for px,py,n in old)]
 for t in dead: b.Remove(t)
-b.Save(P); print("moved",ref,"to",round(x,2),round(y,2),rot,"removed",len(dead),"tracks")
+(b.Save(P) if not os.environ.get("DRY") else None); print("moved",ref,"to",round(x,2),round(y,2),rot,"removed",len(dead),"tracks")
