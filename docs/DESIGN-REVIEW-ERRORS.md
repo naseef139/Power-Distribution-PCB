@@ -7,7 +7,7 @@ This is the working list of every problem found on the board, kept until the boa
 | Board | `manriix-power.kicad_pcb`, branch `v4-power-rework`, 196 x 156 mm, 6 layers |
 | Review date | Review 1: 2026-12-04. Fix pass 1: 2026-12-04 |
 | Method | Project skill `/kicad` (`.claude/skills/kicad/SKILL.md`), workflow and contract. "Verification basis" below lists what could and could not be run. |
-| Verdict | **NOT READY FOR FABRICATION.** New critical item: the XT30 output connectors are probably wired with reversed polarity (E-15). 5 connections still need hand-routing (E-01). The decoupling, silkscreen and copper-island fixes are done. |
+| Verdict | **NOT READY FOR FABRICATION, only because of E-15:** the XT30 output connectors are probably wired with reversed polarity. Routing is complete: **DRC shows 0 unconnected and 0 clearance errors**, plus the 4 accepted USB-C flags (E-11). |
 
 Severity: **Critical** = could damage connected equipment. **Blocker** = the board won't work or can't be ordered. **Major** = it will probably work but is out of spec or risky; fix before ordering. **Minor** = worth fixing if it's cheap. **Info** = checked and acceptable.
 
@@ -18,7 +18,7 @@ Severity: **Critical** = could damage connected equipment. **Blocker** = the boa
 | ID | Sev. | Area | Problem | Evidence | Fix (no redesign) | Status |
 |---|---|---|---|---|---|---|
 | E-15 | **Critical** | Connectors | **All 11 XT30PW-F outputs (J201, J301, J701, J711, J721, J731, J741, J791, J792, J793) may have reversed polarity.** The KiCad library footprint prints **"−" at pad 1 and "+" at pad 2**, and the LCSC/EasyEDA symbol for the matching XT30PW-M also has pin 1 = −, pin 2 = +. Our schematic puts the **positive output on pad 1 and GND on pad 2**. The housing is polarised, so a standard XT30 cable (red = +) would put the rail's GND on the red wire, i.e. −19 V into a Jetson. | Footprint silk vs pad nets, checked on all 11 (section 2b). Not yet confirmed against the AMASS drawing (could not download it). | **First, confirm on a real XT30PW-F:** look at the moulded "+" on the housing and see which PCB pin sits under it (pad 1 is the square pad). If "+" is over pad 2, swap the two nets in the schematic symbol for every XT30 and rework the output copper at each connector. This is a layout change, so it waits for your go-ahead. | **Open, needs your check** |
-| E-01 | Blocker | Routing | 14 connections were unrouted. **9 are closed; 5 remain** (section 2). | KiCad DRC: `unconnected_items` = 5, 0 clearance or short errors | Route the 5 by hand in KiCad (section 2 says what blocks each one) | Open, 5 left |
+| E-01 | Blocker | Routing | 14 connections were unrouted. | KiCad DRC: `unconnected_items` = **0**, 0 clearance or short errors | Pass 1 closed 9. Pass 2 closed the last 5 by moving the tracks that boxed the pins in (section 2). The board outline did not need to grow. | **Fixed** |
 | E-02 | Major | Placement | USB-I2C bridge and I/O-expander decoupling capacitors were 20-33 mm from their chips. | Pad-to-pin distance | Moved next to each chip's VDD pin: C805 2.1 mm, C806 2.9, C807 1.9, C808 2.6, C809 1.5 mm. An I2C_SCL track was re-routed around C808. | **Fixed** |
 | E-03 | Major | Gate drive | Bootstrap capacitors were far from the HB/SW pins (11-18 mm). | Pad-to-pin distance | LM5177: C205 3.6 mm, C305 3.3, C206 4.5, C306 5.1 mm (was 11-14). C305's SW side goes through one In3 hop (two vias) because the J2_CSA Kelvin trace sits between the pad and SW1. **LM51772 C907 / C957 (17.8 mm) could not move: there is no free spot within 6 mm of HB1.** | Pad-to-pin distance (section 3) | LM5177 part done; C907/C957 still open |
 | E-04 | Major | Gate drive | The LM5177 VCC capacitor C204 / C304 was 8.5 mm from VCC pin 31. | Pad-to-pin distance | Moved: C204 5.1 mm, C304 4.8 mm. Closer than this needs the pin-31 area re-routed. | Improved; acceptable |
@@ -33,13 +33,23 @@ Severity: **Critical** = could damage connected equipment. **Blocker** = the boa
 | E-13 | Info | Fab | Vias in pads for the hot-loop and plane connections (now 326, including 3 new 0.4/0.2 mm ones). | Via-in-pad scan | Order with **Via Covering: Epoxy Filled & Capped** (free on 6 layers at JLCPCB) | Note for order |
 | E-14 | Info | Thermal | Exposed-pad thermal vias: LM5145 4, LM5177 15, LM51772 10, TPS16630 9-10, TPS54560 6. | Exposed-pad via count | Compare with TI's land pattern once the datasheets are present (E-09) | Open |
 | E-16 | Minor | Protection | 12V-B output TVS D501 and the FAN eFuse U721 sit about 40-60 mm from the 12V-B connector J792. Their link (part of E-01) is now a 0.6 mm track on In3, which is fine for the 1 A fan, but a TVS this far from the connector clamps less well. | Placement | At the next placement pass, put D501 next to J792 | Open |
-| E-17 | Info | Fab | 3 vias of 0.4 mm / 0.2 mm drill (U811 pin 7, U815 pin 7, U814 pin 4) and 2 of 0.8 / 0.4 mm (VOUT_12VS link). | Via scan | Within the board rule (min via 0.4 mm) and JLCPCB 6-layer limits | Accepted |
+| E-17 | Info | Fab | 10 vias of 0.4 mm / 0.2 mm drill at fine-pitch pins (U811/U815 pin 7, U814 pin 4, U901/U951 pin 16, U201/U301 pins 26-29 area) and 2 of 0.8 / 0.4 mm (VOUT_12VS link). Two (U901 / U951 pin 16) are vias in QFN pads. | Via scan | Within the board rule (min via 0.4 mm) and JLCPCB 6-layer limits. Order with Epoxy Filled & Capped (E-13) so the in-pad vias don't wick solder. | Accepted |
+| E-18 | Minor | Gate drive | Routing pass 2 lengths: J2_HO2 is 31.1 mm (was 28.0); A1/A2_VCC2 are 25-27 mm (were 18-19 mm) because they were moved aside to free U901/U951 pins. J1/J2_HB2 bootstrap traces got shorter (7.4 / 5.9 mm, were 13.6 / 14.8). | Track length per net | Acceptable. If gate ringing shows up on the bench, shorten VCC2 first. | Open (watch) |
 
 ## 2. Unrouted connections (E-01)
 
 **Closed in fix pass 1:** 12VS_SW island, A2_SW1 (U951 pin 23), INA_ALERT U814↔U813 (routed on In2/In3), I2C_SDA U814 pin 4 (via in pad to the In2 track), PG_12VS, GND U811 / U815 pin 7 (via in pad to In1), VOUT_12VS (TVS island, fan eFuse and output joined).
 
-**Still open: route by hand in KiCad (X, then DRC):**
+**Closed in routing pass 2 (2026-12-04):**
+
+| Net | How |
+|---|---|
+| U201 / U301 pins 22-23 (ISNSN/ISNSP → GND) | LO2 (and on U301 also the HB2 trace) moved off the strip under the IC body. A 0.25 mm F.Cu link now runs from pin 22 into the exposed pad (GND). LO2 re-routed from a via at pin 29 on In3 / In2. U301 HO2 re-routed from a 0.4 mm via at pin 27 (In3) to the Q304 gate. U301 HB2 now runs on F.Cu from a via above pin 26 to C306. |
+| A1_ILC | A1_VCC2 B.Cu segment under pin 16 moved; 0.4 mm via at pin 16; routed to C904 (B.Cu) |
+| A2_ILC | 0.4 mm via at pin 16; routed to C954 (In2) |
+| VBUS U951 pin 36 | Rip-up router moved A2_VCC2 and dropped a via to the In4 VBUS plane |
+
+For reference, the five that were open after pass 1:
 
 | # | Net | From | To | What blocks it |
 |---|---|---|---|---|
@@ -92,7 +102,7 @@ The board's own "+"/"−" labels follow our netlist, so the board labels and the
 | C802 | U801 2 (VIN) | 8.7 | 2.2 |
 | C907 / C957 | U901 / U951 25 (HB1) | 17.8 | 17.8 (no room) |
 
-**DRC after fix pass 1:** 0 clearance/short errors, 5 unconnected, 4 accepted hole flags (E-11), 0 silkscreen, 0 isolated copper.
+**DRC after routing pass 2:** 0 clearance/short errors, **0 unconnected**, 0 dangling vias or tracks, 4 accepted hole flags (E-11), 0 silkscreen, 0 isolated copper. Current paths unchanged (46 paths, 2.30 W).
 
 ## 4. Likely false positives (triaged)
 
@@ -119,3 +129,4 @@ The board's own "+"/"−" labels follow our netlist, so the board labels and the
 |---|---|
 | 2026-12-04 | Review 1 of the v4 layout: register created, E-01 to E-14 logged |
 | 2026-12-04 | Fix pass 1: E-02, E-05, E-10, E-12 fixed; E-03, E-04 improved; E-01 cut from 14 to 5; fab files regenerated; LM5177 pinout verified against TI; new E-15 (XT30 polarity, critical), E-16, E-17 |
+| 2026-12-04 | Routing pass 2: last 5 connections routed, E-01 fixed (0 unconnected); fab files regenerated; E-17 updated, E-18 added. Board outline unchanged. |

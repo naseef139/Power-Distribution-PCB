@@ -7,7 +7,7 @@ mm=pcbnew.FromMM; b=pcbnew.LoadBoard(M.PCB); net=sys.argv[1]; win=float(sys.argv
 NN=[str(n) for n in b.GetNetsByName().keys()]; full=net if net in NN else [n for n in NN if n.endswith(net)][0]
 b.BuildConnectivity(); C=b.GetConnectivity()
 if len(sys.argv)>7:
-    a=(mm(float(sys.argv[4])),mm(float(sys.argv[5]))); c=(mm(float(sys.argv[6])),mm(float(sys.argv[7]))); la=M.L; lc=[pcbnew.F_Cu] if len(sys.argv)>8 and sys.argv[8]=="F" else M.L
+    a=(mm(float(sys.argv[4])),mm(float(sys.argv[5]))); c=(mm(float(sys.argv[6])),mm(float(sys.argv[7]))); lc=[pcbnew.F_Cu] if len(sys.argv)>8 and "F" in sys.argv[8].split(",")[-1:] else M.L; la=[pcbnew.F_Cu] if len(sys.argv)>8 and sys.argv[8].startswith("F,") else M.L
 else:
     # endpoints: pads + via positions + track ends, clustered by connectivity
     pts=[]
