@@ -141,8 +141,9 @@ SLOTS = {"24V1": 44, "AUX1": 64, "24V2": 84, "AUX2": 104, "FAN": 124}
 OUTN = "/Outputs (common ports + eFuses)/OUT_"
 for ch, x0 in SLOTS.items():
     U = x0 + 10
-    rect(OUTN + ch, (U + 1.55, 123.0, U + 4.0, 125.4), 15)
-    rect(OUTN + ch, (U + 2.4, 123.0, U + 5.0, 149.2), 15)
+    rect(OUTN + ch, (U + 1.55, 123.0, U + 7.6, 125.4), 15)       # pins 17/18 -> right, leaves pins 13-16 free to escape
+    rect(OUTN + ch, (U + 5.0, 123.0, U + 7.6, 149.2), 15)       # down the slot, clear of the pin column
+    rect(OUTN + ch, (U + 0.9, 144.6, U + 7.6, 149.2), 15)       # into XT30 pin 1
     if ch in ("24V1", "24V2"):
         rect("VBUS", (U - 5.0, 122.0, U - 1.55, 126.95), 15)
     elif ch.startswith("AUX"):

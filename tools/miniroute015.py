@@ -108,6 +108,10 @@ def simplify(pts):
 def run(b):
     rep = open("/tmp/drc.rpt").read()
     idx = neck.Index(b)
+    import pwrobst
+    for _g, _n, _l in pwrobst.rects(b):
+        if _l in idx.items: idx.items[_l].append((_g, _n, "pad"))
+    idx.trees = {l: shapely.STRtree([g for g, n, k in v]) for l, v in idx.items.items()}
     fps = {f.GetReference(): f for f in b.GetFootprints()}
     ok = fail = 0
     for it in re.split(r"\n(?=\[)", rep):
