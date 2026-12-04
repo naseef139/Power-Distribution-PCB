@@ -94,7 +94,7 @@ LIBS = {
     "Interface_USB:MCP2221AxSL": k.lib_symbol("Interface_USB", "MCP2221AxSL"),
     "Interface_Expansion:TCA9535PWR": k.lib_symbol("Interface_Expansion", "TCA9535PWR"),
     "Connector:USB_C_Receptacle_USB2.0_16P": k.lib_symbol("Connector", "USB_C_Receptacle_USB2.0_16P"),
-    "Device:R_Pack04": k.lib_symbol("Device", "R_Pack04"),
+    "Device:R_Pack04": k.lib_symbol("Device", "R_Pack04"), "Device:R_Shunt": k.lib_symbol("Device", "R_Shunt"),
     "Connector_Generic:Conn_01x04": k.lib_symbol("Connector_Generic", "Conn_01x04"),
     "manriix:NMOS_SON5x6": NMOS_SON, "manriix:NMOS_D2PAK": NMOS_D2,
 }
@@ -112,6 +112,11 @@ def R(s, ref, val, x, y, a, b, fp=FP["r0603"], **kw):
     s.part("Device:R", ref, val, x, y, {"1": a, "2": b}, fp=fp, **kw)
 
 
+def RS(s, ref, val, x, y, a, b, ka, kb):
+    """4-terminal (Kelvin) shunt: 1/4 = current, 2 = sense at pin-1 end, 3 = sense at pin-4 end."""
+    s.part("Device:R_Shunt", ref, val, x, y, {"1": a, "4": b, "2": ka, "3": kb}, fp="manriix:R_2512_Kelvin")
+
+
 def C(s, ref, val, x, y, a, b, fp=FP["c0603"], pol=False):
     s.part("Device:C_Polarized" if pol else "Device:C", ref, val, x, y, {"1": a, "2": b}, fp=fp)
 
@@ -126,7 +131,7 @@ def Q(s, ref, val, x, y, g, d, src, d2=False):
 # ================= Sheet 2: input protection =================
 def input_protection():
     s = new_sheet("Input protection", "input_protection.kicad_sch", "2", 100)
-    s.globals |= {"VBUS", "BUS_PG", "VRP", "HS_SNS", "+3V3"}
+    s.globals |= {"VBUS", "BUS_PG", "VRP", "HS_SNS", "+3V3", "IN_SNSP", "IN_SNSN"}
     X = [40, 80, 120, 160, 200, 240, 280, 320, 360]
     s.part("Mechanical:MountingHole_Pad", "J101", "VBAT+ M5 lug", X[0], 50, {"1": "VBAT_IN"}, fp=FP["m5"])
     s.part("Mechanical:MountingHole_Pad", "J102", "VBAT- M5 lug", X[0], 80, {"1": "GND"}, fp=FP["m5"])
@@ -140,11 +145,11 @@ def input_protection():
            ds=TI + "LM74700-Q1")
     C(s, "C102", "100nF 25V X7R", X[2] - 5, 95, "RP_VCAP", "VBAT_IN")
     Q(s, "Q101", "CSD18540Q5B 60V", X[3] + 5, 55, "RP_GATE", "VRP", "VBAT_IN")
-    R(s, "R101", "3m 1% 2512 >=1W", X[4], 45, "VRP", "HS_SNS", fp=FP["r2512"])
-    R(s, "R102", "3m 1% 2512 >=1W", X[4] + 15, 45, "VRP", "HS_SNS", fp=FP["r2512"])
-    C(s, "C103", "100nF 100V X7R", X[4], 75, "VRP", "GND", fp=FP["c0805"])
+    RS(s, "R101", "3m 1% 2512 >=2W", X[4], 45, "VRP", "HS_SNS", "IN_SNSP", "IN_SNSN")
+    R(s, "R102", "3m 1% 2512 >=2W", X[4] + 15, 45, "VRP", "HS_SNS", fp=FP["r2512"])
+    C(s, "C103", "100nF 100V X7R", X[4], 75, "IN_SNSP", "GND", fp=FP["c0805"])
     s.part("manriix:LM5069", "U102", "LM5069MM-2", X[5] + 10, 70,
-           {"2": "VRP", "1": "HS_SNS", "3": "UV", "4": "OV", "6": "TMR", "7": "PWR_SET",
+           {"2": "IN_SNSP", "1": "IN_SNSN", "3": "UV", "4": "OV", "6": "TMR", "7": "PWR_SET",
             "10": "HS_GDRV", "9": "VBUS", "8": "BUS_PG", "5": "GND"})
     R(s, "R103", "10R", X[7] - 10, 40, "HS_GDRV", "HS_GATE")
     Q(s, "Q102", "CSD19536KTT (check SOA)", X[7] + 15, 50, "HS_GATE", "HS_SNS", "VBUS", d2=True)
@@ -173,7 +178,9 @@ U102 LM5069-2 hot-swap (auto-retry): RSNS = R101||R102 = 1.5 mOhm. I_LIM = VCL/R
  Q102 must survive 100 W for ~5 ms at 29 V (3.4 A): CHECK the SOA curve before ordering; D2PAK chosen for SOA. VGS rating > 12 V gate drive.
  UVLO/OVLO option B: R104 95.3k / R105 14.3k -> ON 21.2 V, OFF 19.2 V. R106 47.5k / R107 4.02k -> OFF 32.0 V, back ON 31.0 V.
 D102 freewheel Schottky clamps the bus when the FET opens under inductive load. BUS_PG (open drain) is pulled up to +3V3 and read by the I/O expander on page 9. VRP / HS_SNS also feed the input INA238 (Kelvin).
-LAYOUT: Kelvin-route SENSE/VIN to the inner ends of R101/R102; Q101/Q102 on 2 oz pours with thermal vias; M5 lugs straight into wide pours."""
+LAYOUT (v4): straight 30 A chain J101 -> Q101 -> R101||R102 -> Q102 -> VBUS on solid copper, top AND bottom layer, stitched.
+R101 is a 4-terminal Kelvin footprint: IN_SNSP / IN_SNSN leave from net-tie taps at the inner pad edges (LM5069 VIN/SENSE, INA238 IN+/IN-).
+R101 and R102 carry equal current (symmetric copper), so sensing across R101 alone reads I/2 x 3 mOhm = I x 1.5 mOhm."""
 
 
 # ================= Sheets 3/4: Jetson 19 V buck-boost =================
@@ -182,14 +189,14 @@ def jetson(n, page, base):
     s = new_sheet("Jetson-%d 19 V buck-boost (LM5177)" % n, "jetson%d_19v.kicad_sch" % n, page, base)
     pre, out = "VOUT_%s_PRE" % p, "VOUT_%s" % p
     en, pg = "EN_%s" % p, "PG_%s" % p
-    s.globals |= {"VBUS", pre, out, en, pg, "+3V3"}
+    s.globals |= {"VBUS", pre, out, en, pg, "+3V3", p + "_SNSP", p + "_SNSN"}
     L = lambda x: "%s_%s" % (p, x)
     r = base
     s.part("manriix:LM5177", "U%d" % (base + 1), "LM5177DCPR", 150, 110, {
         "3": "VBUS", "1": pre, "4": en, "12": L("VCC"), "11": L("VCC"), "10": L("VCC"), "13": L("CFG"),
         "14": L("SLOPE"), "15": L("RT"), "16": L("SS"), "18": L("COMP"), "19": L("FB"), "20": pre,
         "23": "GND", "22": "GND", "6": L("VCC"), "7": pg, "8": "NC", "9": "NC",
-        "35": L("HB1"), "34": L("HO1"), "36": L("SW1"), "32": L("LO1"), "37": L("SW1"), "38": L("LA"),
+        "35": L("HB1"), "34": L("HO1"), "36": L("SW1"), "32": L("LO1"), "37": L("CSA"), "38": L("CSB"),
         "26": L("HB2"), "27": L("HO2"), "25": L("SW2"), "29": L("LO2"), "31": L("VCC"), "17": "GND",
         "30": "GND", "39": "GND", "2": "NC", "5": "NC", "21": "NC", "24": "NC", "28": "NC", "33": "NC"},
         ds=TI + "LM5177")
@@ -215,7 +222,7 @@ def jetson(n, page, base):
     Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V LL", 250, 85, L("LO1"), L("SW1"), "GND")
     Q(s, "Q%d" % (b + 3), "BSC028N06LS3 60V LL", 250, 125, L("LO2"), L("SW2"), "GND")
     Q(s, "Q%d" % (b + 4), "BSC028N06LS3 60V LL", 250, 155, L("HO2"), pre, L("SW2"))
-    R(s, "R%d" % (b + 10), "3m 1% 2512 (RCS)", 290, 70, L("SW1"), L("LA"), fp=FP["r2512"])
+    RS(s, "R%d" % (b + 10), "3m 1% 2512 (RCS)", 290, 70, L("SW1"), L("LA"), L("CSA"), L("CSB"))
     s.part("Device:L", "L%d" % (b + 1), "6.8uH Isat>=20A XAL1510-682", 290, 110, {"1": L("LA"), "2": L("SW2")},
            fp="Inductor_SMD:L_Coilcraft_XAL1510-682")
     for i in range(4):
@@ -224,7 +231,7 @@ def jetson(n, page, base):
     for i in range(4):
         C(s, "C%d" % (b + 12 + i), "10uF 50V X7R", 322 + 16 * i, 90, pre, "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 16), "220uF 35V polymer", 390, 90, pre, "GND", fp=FP["cp10"], pol=True)
-    R(s, "R%d" % (b + 11), "2m 1% 2512 (INA238 shunt)", 325, 130, pre, out, fp=FP["r2512"])
+    RS(s, "R%d" % (b + 11), "2m 1% 2512 (INA238 shunt)", 325, 130, pre, out, p + "_SNSP", p + "_SNSN")
     s.part("Device:D_Zener", "D%d" % (b + 1), "SMBJ20A", 345, 130, {"1": out, "2": "GND"}, fp=FP["smb"])
     s.part("Connector_Generic:Conn_01x02", "J%d" % (b + 1), "Jetson-%d 19 V out" % n, 375, 130,
            {"1": out, "2": "GND"}, fp=FP["tb2"])
@@ -251,7 +258,7 @@ FOOTPRINT: U is the DCP (HTSSOP-38 with PowerPAD) - import TI's footprint before
 def rail12(tag, title, fname, page, base, iout, rilim, loads):
     s = new_sheet(title, fname, page, base)
     pre, out, en, pg = "VOUT_%s_PRE" % tag, "VOUT_%s" % tag, "EN_%s" % tag, "PG_%s" % tag
-    s.globals |= {"VBUS", pre, out, en, pg, "+3V3"}
+    s.globals |= {"VBUS", pre, out, en, pg, "+3V3", tag + "_SNSP", tag + "_SNSN"}
     L = lambda x: "%s_%s" % (tag, x)
     b = base
     s.part("manriix:LM5145", "U%d" % (b + 1), "LM5145RGYR", 150, 100, {
@@ -285,7 +292,7 @@ def rail12(tag, title, fname, page, base, iout, rilim, loads):
         C(s, "C%d" % (b + 13 + i), "22uF 25V X7R", 322 + 16 * i, 85, pre, "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 17), "220uF 16V polymer", 390, 85, pre, "GND", fp=FP["cp10"], pol=True)
     C(s, "C%d" % (b + 18), "220uF 16V polymer", 405, 85, pre, "GND", fp=FP["cp10"], pol=True)
-    R(s, "R%d" % (b + 10), "2m 1% 2512 (INA238 shunt)", 325, 125, pre, out, fp=FP["r2512"])
+    RS(s, "R%d" % (b + 10), "2m 1% 2512 (INA238 shunt)", 325, 125, pre, out, tag + "_SNSP", tag + "_SNSN")
     s.part("Device:D_Zener", "D%d" % (b + 1), "SMBJ14A", 345, 125, {"1": out, "2": "GND"}, fp=FP["smb"])
     s.text(NOTES_12.replace("@T", tag).replace("@I", str(iout)).replace("@R", rilim).replace("@LOADS", loads), 20, 175)
     return s
@@ -307,7 +314,7 @@ Output: INA238 shunt 2 mOhm, TVS SMBJ14A, then the eFuse outputs on page 8."""
 def rail5():
     s = new_sheet("5.1 V rail (TPS54560B)", "rail_5v.kicad_sch", "7", 600)
     pre, out, en, pg = "VOUT_5V_PRE", "VOUT_5V", "EN_5V", "PG_5V"
-    s.globals |= {"VBUS", pre, out, en, pg, "+3V3"}
+    s.globals |= {"VBUS", pre, out, en, pg, "+3V3", "5V_SNSP", "5V_SNSN"}
     s.part("Regulator_Switching:TPS54560BDDA", "U601", "TPS54560BDDAR", 150, 100, {
         "1": "5V_BOOT", "2": "VBUS", "3": en, "4": "5V_RT", "5": "5V_FB", "6": "5V_COMP", "7": "GND", "9": "GND",
         "8": "5V_SW"}, fp="Package_SO:Texas_R-PDSO-G8_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias", ds=TI + "TPS54560B")
@@ -327,7 +334,7 @@ def rail5():
         C(s, "C%d" % (604 + i), "2.2uF 100V X7R", 280 + 14 * i, 45, "VBUS", "GND", fp=FP["c1210"])
     for i in range(3):
         C(s, "C%d" % (608 + i), "47uF 10V X7R", 280 + 14 * i, 90, pre, "GND", fp=FP["c1210"])
-    R(s, "R607", "5m 1% 2512 (INA238 shunt)", 290, 125, pre, out, fp=FP["r2512"])
+    RS(s, "R607", "5m 1% 2512 (INA238 shunt)", 290, 125, pre, out, "5V_SNSP", "5V_SNSN")
     s.part("Device:D_Zener", "D601", "SMBJ6.0A", 310, 125, {"1": out, "2": "GND"}, fp=FP["smb"])
     R(s, "R608", "100k (PG_5V from INA/EN)", 85, 60, pg, "+3V3")
     s.text(NOTES_5V, 20, 175)
@@ -355,7 +362,7 @@ def aux_block(s, n, b, x0, y0, addr_net):
         "7": L("VCC2"), "3": "GND", "4": L("VCC2"), "12": L("RT"), "2": L("SS"), "13": L("COMP"), "14": L("VCC2"),
         "18": pre, "15": "GND", "16": L("ILC"), "10": "NC", "11": pg, "35": "NC",
         "25": L("HB1"), "24": L("HO1"), "23": L("SW1"), "27": L("LO1"), "22": L("CSA"), "21": L("CSB"),
-        "31": L("HB2"), "32": L("HO2"), "33": L("SW2"), "30": L("LO2"), "20": L("ISP"), "19": L("ISN"),
+        "31": L("HB2"), "32": L("HO2"), "33": L("SW2"), "30": L("LO2"), "20": L("ISPK"), "19": L("ISNK"),
         "1": L("VCC1"), "29": L("VCC2"), "17": "GND", "28": "GND", "41": "GND", "26": "NC", "34": "NC", "39": "NC"},
         ds=TI + "LM51772")
     R(s, "R%d" % (b + 1), "100k 1%", x0, y0, "VBUS", en)
@@ -375,14 +382,13 @@ def aux_block(s, n, b, x0, y0, addr_net):
     Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V LL", x0 + 190, y0 + 55, L("LO1"), L("SW1"), "GND")
     Q(s, "Q%d" % (b + 3), "BSC028N06LS3 60V LL", x0 + 225, y0 + 55, L("LO2"), L("SW2"), "GND")
     Q(s, "Q%d" % (b + 4), "BSC028N06LS3 60V LL", x0 + 225, y0 + 30, L("HO2"), L("ISP"), L("SW2"))
-    R(s, "R%d" % (b + 6), "4m 1% 2512 (RCS)", x0 + 255, y0 + 5, L("SW1"), L("LA"), fp=FP["r2512"])
-    R(s, "R%d" % (b + 7), "10R", x0 + 268, y0 + 5, L("SW1"), L("CSA"))
-    R(s, "R%d" % (b + 8), "10R", x0 + 281, y0 + 5, L("LA"), L("CSB"))
+    RS(s, "R%d" % (b + 6), "4m 1% 2512 (RCS)", x0 + 255, y0 + 5, L("SW1"), L("LA"), L("CSAK"), L("CSBK"))
+    R(s, "R%d" % (b + 7), "10R", x0 + 268, y0 + 5, L("CSAK"), L("CSA"))
+    R(s, "R%d" % (b + 8), "10R", x0 + 281, y0 + 5, L("CSBK"), L("CSB"))
     C(s, "C%d" % (b + 9), "82pF C0G (CDIFF)", x0 + 294, y0 + 5, L("CSA"), L("CSB"))
     s.part("Device:L", "L%d" % (b + 1), "6.8uH Isat>=15A XAL1010-682", x0 + 255, y0 + 35, {"1": L("LA"), "2": L("SW2")},
            fp="Inductor_SMD:L_Coilcraft_XAL1010-XXX")
-    R(s, "R%d" % (b + 9), "10m 1% 2512 (RISNS)", x0 + 268, y0 + 35, L("ISP"), L("ISN"), fp=FP["r2512"])
-    R(s, "R%d" % (b + 10), "0R (ISNS sense to VOUT)", x0 + 281, y0 + 35, L("ISN"), pre)
+    RS(s, "R%d" % (b + 9), "10m 1% 2512 (RISNS)", x0 + 268, y0 + 35, L("ISP"), pre, L("ISPK"), L("ISNK"))
     C(s, "C%d" % (b + 10), "4.7uF 100V X7R", x0 + 255, y0 + 62, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 11), "4.7uF 100V X7R", x0 + 268, y0 + 62, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 12), "100uF 63V alu", x0 + 281, y0 + 62, "VBUS", "GND", fp=FP["cp10"], pol=True)
@@ -500,7 +506,8 @@ def telemetry():
     rails = ["J1", "J2", "12VD", "12VS", "5V", "AUX1", "AUX2"]
     s.globals |= {"VBUS", "+3V3", "I2C_SDA", "I2C_SCL", "BUS_PG", "VRP", "HS_SNS"} | {"SW_" + c for c in chans} | \
         {"FLT_" + c for c in chans} | {"EN_" + r for r in rails} | {"PG_" + r for r in rails} | \
-        {"VOUT_%s_PRE" % r for r in ["J1", "J2", "12VD", "12VS", "5V"]} | {"VOUT_%s" % r for r in ["J1", "J2", "12VD", "12VS", "5V"]}
+        {"VOUT_%s_PRE" % r for r in ["J1", "J2", "12VD", "12VS", "5V"]} | {"VOUT_%s" % r for r in ["J1", "J2", "12VD", "12VS", "5V"]} | \
+        {"%s_SNS%s" % (r, q) for r in ["IN", "J1", "J2", "12VD", "12VS", "5V"] for q in "PN"}
     # --- always-on 3.3 V (LM5164) ---
     s.part("Regulator_Switching:LM5164DDA", "U801", "LM5164DDAR", 70, 50, {"1": "GND", "2": "VBUS", "3": "3V3_EN",
            "4": "3V3_RON", "5": "3V3_FB", "6": "PG_3V3", "7": "3V3_BST", "8": "3V3_SW", "9": "GND"}, ds=TI + "LM5164")
@@ -565,12 +572,12 @@ def telemetry():
             nets[str(8 - i)] = "+3V3"
         s.part("Device:R_Pack04", "RN%d" % (801 + a), "4x10k", 330 + a * 22, 150, nets, fp="Resistor_SMD:R_Array_Convex_4x0603")
     # --- INA238 current / voltage monitors ---
-    inas = [("IN", "VRP", "HS_SNS", "VBUS", ("GND", "GND"), "0x40 input 1.5 mOhm"),
-            ("J1", "VOUT_J1_PRE", "VOUT_J1", "VOUT_J1", ("GND", "+3V3"), "0x41 Jetson-1 2 mOhm"),
-            ("J2", "VOUT_J2_PRE", "VOUT_J2", "VOUT_J2", ("GND", "I2C_SDA"), "0x42 Jetson-2 2 mOhm"),
-            ("12VD", "VOUT_12VD_PRE", "VOUT_12VD", "VOUT_12VD", ("GND", "I2C_SCL"), "0x43 12 V display 2 mOhm"),
-            ("12VS", "VOUT_12VS_PRE", "VOUT_12VS", "VOUT_12VS", ("+3V3", "GND"), "0x44 12 V sensor 2 mOhm"),
-            ("5V", "VOUT_5V_PRE", "VOUT_5V", "VOUT_5V", ("+3V3", "+3V3"), "0x45 5.1 V 5 mOhm")]
+    inas = [("IN", "IN_SNSP", "IN_SNSN", "VBUS", ("GND", "GND"), "0x40 input 1.5 mOhm"),
+            ("J1", "J1_SNSP", "J1_SNSN", "J1_SNSN", ("GND", "+3V3"), "0x41 Jetson-1 2 mOhm"),
+            ("J2", "J2_SNSP", "J2_SNSN", "J2_SNSN", ("GND", "I2C_SDA"), "0x42 Jetson-2 2 mOhm"),
+            ("12VD", "12VD_SNSP", "12VD_SNSN", "12VD_SNSN", ("GND", "I2C_SCL"), "0x43 12 V display 2 mOhm"),
+            ("12VS", "12VS_SNSP", "12VS_SNSN", "12VS_SNSN", ("+3V3", "GND"), "0x44 12 V sensor 2 mOhm"),
+            ("5V", "5V_SNSP", "5V_SNSN", "5V_SNSN", ("+3V3", "+3V3"), "0x45 5.1 V 5 mOhm")]
     for i, (tag, inp, inn, vb, (a1, a0), lab) in enumerate(inas):
         x, y = 40 + i * 62, 255
         s.part("manriix:INA238", "U%d" % (810 + i), "INA238AIDGSR " + lab.split()[0], x, y, {"10": inp, "9": inn, "8": vb,
@@ -589,7 +596,7 @@ TCA9535 0x20: SW_<load> eFuse switches (15). 0x21: EN_<rail> (J1, J2, 12VD, 12VS
  Expander pins power up as inputs (hi-Z) so the hardware pull-ups/pull-downs decide the power-up state. Firmware writes the output register first, then sets the pin as output;
  rail EN pins are only ever driven LOW (EN dividers come from VBUS).  INT1-3 and the wired-OR INA238 ALERT go to MCP2221A GP0-GP3.
 USB-C (USB 2.0 only, device): CC1/CC2 5.1k to GND, USBLC6-2SC6 ESD on D+/D-. MCP2221A runs from +3V3 with VUSB tied to VDD (3.3 V operation).
-INA238 shunts sit on the rail pages (Kelvin-route IN+ / IN-): input uses the LM5069 sense resistors (VRP -> HS_SNS)."""
+INA238 shunts sit on the rail pages: 4-terminal Kelvin footprints, IN+ / IN- are the separate *_SNSP / *_SNSN nets from the shunt's sense taps."""
 
 
 # ================= placeholder sheets =================
