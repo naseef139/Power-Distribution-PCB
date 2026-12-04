@@ -234,7 +234,7 @@ def jetson(n, page, base):
     RS(s, "R%d" % (b + 11), "2m 1% 2512 (INA238 shunt)", 325, 130, pre, out, p + "_SNSP", p + "_SNSN")
     s.part("Device:D_Zener", "D%d" % (b + 1), "SMBJ20A", 345, 130, {"1": out, "2": "GND"}, fp=FP["smb"])
     s.part("Connector_Generic:Conn_01x02", "J%d" % (b + 1), "Jetson-%d 19 V out" % n, 375, 130,
-           {"1": out, "2": "GND"}, fp=FP["tb2"])
+           {"1": "GND", "2": out}, fp=FP["tb2"])   # XT30PW-F: pin 1 = (-), pin 2 = (+)
     s.text(NOTES_J.replace("@", p), 20, 185)
     return s
 
@@ -456,7 +456,7 @@ def load_outputs():
     s.size = "A2"
     s.globals |= {"+3V3"} | set(GROUPS)
     for k, (ref, net, lab) in enumerate(COMMON):
-        s.part("Connector_Generic:Conn_01x02", ref, lab, 70 + k * 70, 260, {"1": net, "2": "GND"},
+        s.part("Connector_Generic:Conn_01x02", ref, lab, 70 + k * 70, 260, {"1": "GND", "2": net},
                fp="Connector_AMASS:AMASS_XT30PW-F_1x02_P2.50mm_Horizontal")
     for i, (name, src, ilim, on, load) in enumerate(CHANNELS):
         b = 700 + i * 10
@@ -480,7 +480,7 @@ def load_outputs():
         C(s, "C%d" % (b + 1), "22nF 50V (dVdT)", x + 14, y + 60, n("DVDT"), "GND")
         C(s, "C%d" % (b + 2), "100nF 50V", x + 28, y + 60, src, "GND", fp=FP["c0805"])
         R(s, "R%d" % (b + 5), "100k" + (" (default ON)" if on else " (default OFF)"), x + 42, y + 60, en, "+3V3" if on else "GND")
-        s.part("Connector_Generic:Conn_01x02", "J%d" % (b + 1), load, x + 95, y + 30, {"1": out, "2": "GND"},
+        s.part("Connector_Generic:Conn_01x02", "J%d" % (b + 1), load, x + 95, y + 30, {"1": "GND", "2": out},
                fp="Connector_AMASS:AMASS_XT30PW-F_1x02_P2.50mm_Horizontal")
         FUSE_ROWS.append([name, load, src, "%.1f A" % (18 / (rilim / 1e3)), fmtk(rilim), "%.1f / %.1f V" % (uva, ova),
                           "%s / %s / 10.0k" % (fmtk(r1), fmtk(r2)), "ON" if on else "OFF"])

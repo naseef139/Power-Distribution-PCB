@@ -7,7 +7,7 @@ This is the working list of every problem found on the board, kept until the boa
 | Board | `manriix-power.kicad_pcb`, branch `v4-power-rework`, 196 x 156 mm, 6 layers |
 | Review date | Review 1: 2026-12-04. Fix pass 1: 2026-12-04 |
 | Method | Project skill `/kicad` (`.claude/skills/kicad/SKILL.md`), workflow and contract. "Verification basis" below lists what could and could not be run. |
-| Verdict | **NOT READY FOR FABRICATION, only because of E-15:** the XT30 output connectors are probably wired with reversed polarity. Routing is complete: **DRC shows 0 unconnected and 0 clearance errors**, plus the 4 accepted USB-C flags (E-11). |
+| Verdict | E-15 (XT30 polarity) fixed. Routing complete, DRC 0 unconnected / 0 clearance. **Remaining pre-fab checks:** KiCad 10 DRC/ERC (2), datasheet pinouts (3), Gerber review (4), BOM/CPL (5), open decisions (6), mechanical fit (7). |
 
 Severity: **Critical** = could damage connected equipment. **Blocker** = the board won't work or can't be ordered. **Major** = it will probably work but is out of spec or risky; fix before ordering. **Minor** = worth fixing if it's cheap. **Info** = checked and acceptable.
 
@@ -17,7 +17,7 @@ Severity: **Critical** = could damage connected equipment. **Blocker** = the boa
 
 | ID | Sev. | Area | Problem | Evidence | Fix (no redesign) | Status |
 |---|---|---|---|---|---|---|
-| E-15 | **Critical** | Connectors | **All 11 XT30PW-F outputs (J201, J301, J701, J711, J721, J731, J741, J791, J792, J793) may have reversed polarity.** The KiCad library footprint prints **"−" at pad 1 and "+" at pad 2**, and the LCSC/EasyEDA symbol for the matching XT30PW-M also has pin 1 = −, pin 2 = +. Our schematic puts the **positive output on pad 1 and GND on pad 2**. The housing is polarised, so a standard XT30 cable (red = +) would put the rail's GND on the red wire, i.e. −19 V into a Jetson. | Footprint silk vs pad nets, checked on all 11 (section 2b). Not yet confirmed against the AMASS drawing (could not download it). | **First, confirm on a real XT30PW-F:** look at the moulded "+" on the housing and see which PCB pin sits under it (pad 1 is the square pad). If "+" is over pad 2, swap the two nets in the schematic symbol for every XT30 and rework the output copper at each connector. This is a layout change, so it waits for your go-ahead. | **Open, needs your check** |
+| E-15 | **Critical** | Connectors | The 10 XT30PW-F outputs had **reversed polarity**. The KiCad footprint and LCSC's symbol both make pin 1 = −, pin 2 = +, and the general XT30 rule agrees (the square-corner contact is +). Our schematic had + on pin 1. A standard XT30 cable would have put −V into the loads. | Footprint marks vs pad nets (section 2b); hardwarebook/flymod XT30 polarity notes | **Fixed 2026-12-04.** Schematic (`design.py`) now pin 1 = GND, pin 2 = output for all 10. On the board each connector was shifted 5 mm along its pin row, so pin 2 (+) sits exactly on the old power copper and pin 1 (−) lands on ground. Parts moved to make room: U813/U814 (INA238) + C814/C815 (2-6 mm), D201/D301 (TVS, about 3 mm), C211/C311 (1.85 mm). Their nets were re-routed, the Kelvin sense pairs on In2/In3. All XT30 pins now connect **solidly** (no thermal spokes) to their zones. 5 ambiguous board +/− labels removed; the footprint's own marks now agree with the nets. Parity 341/341, 0 mismatches; DRC 0 unconnected / 0 clearance. | **Fixed** (confirm on the first board, see note) |
 | E-01 | Blocker | Routing | 14 connections were unrouted. | KiCad DRC: `unconnected_items` = **0**, 0 clearance or short errors | Pass 1 closed 9. Pass 2 closed the last 5 by moving the tracks that boxed the pins in (section 2). The board outline did not need to grow. | **Fixed** |
 | E-02 | Major | Placement | USB-I2C bridge and I/O-expander decoupling capacitors were 20-33 mm from their chips. | Pad-to-pin distance | Moved next to each chip's VDD pin: C805 2.1 mm, C806 2.9, C807 1.9, C808 2.6, C809 1.5 mm. An I2C_SCL track was re-routed around C808. | **Fixed** |
 | E-03 | Major | Gate drive | Bootstrap capacitors were far from the HB/SW pins (11-18 mm). | Pad-to-pin distance | LM5177: C205 3.6 mm, C305 3.3, C206 4.5, C306 5.1 mm (was 11-14). C305's SW side goes through one In3 hop (two vias) because the J2_CSA Kelvin trace sits between the pad and SW1. **LM51772 C907 / C957 (17.8 mm) could not move: there is no free spot within 6 mm of HB1.** | Pad-to-pin distance (section 3) | LM5177 part done; C907/C957 still open |
@@ -59,7 +59,9 @@ For reference, the five that were open after pass 1:
 | 3 | VBUS | U951 pin 36 | VBUS copper / In4 plane | No room for a via at the pin (green/red tracks over the top row). Needs one track moved. |
 | 4-5 | GND | U201 / U301 pins 22-23 | GND | These are **ISNSN / ISNSP**. The TI datasheet says to tie them to ground when the current monitor is unused; our design leaves it unused, so tying to GND is correct. They are enclosed by the J1/J2_SW2 driver trace above and the LO2 gate trace under the IC body. Re-route LO2 so pins 22-23 can reach the exposed pad (GND). In review 1 these were listed as "two small GND islands", because DRC reports them at the GND zone anchor (225.5, 30.5). |
 
-## 2b. XT30 polarity check (E-15)
+## 2b. XT30 polarity check (E-15) - before the fix
+
+**Note:** AMASS's own drawing was found (LCSC C2913282), but the copy here was too low-resolution to read its + mark. On the first assembled board, check with a meter that the contact under the moulded "+" on the housing reads the rail voltage, before plugging in a Jetson.
 
 | Connector | Footprint "+" mark at | Our + net on |
 |---|---|---|
@@ -103,6 +105,8 @@ The board's own "+"/"−" labels follow our netlist, so the board labels and the
 | C802 | U801 2 (VIN) | 8.7 | 2.2 |
 | C907 / C957 | U901 / U951 25 (HB1) | 17.8 | 17.8 (no room) |
 
+**Ground returns after the XT30 fix** (local solve, − pin to the nearest output-cap grounds, old → new): J201 0.36 → 0.25 mΩ, J301 0.39 → 0.27, J791 0.23 → 0.15, J792 0.24 → 0.15, J793 0.28 → 0.24, J701 0.56 → 0.47, J731 0.48 → 0.52. J711/J741 have no cap within 22 mm for the local method; they have the same layout as J701/J731. + paths unchanged within 0.2 mΩ; total copper loss 2.32 W.
+
 **DRC after routing pass 2:** 0 clearance/short errors, **0 unconnected**, 0 dangling vias or tracks, 4 accepted hole flags (E-11), 0 silkscreen, 0 isolated copper. Current paths unchanged (46 paths, 2.30 W).
 
 ## 4. Likely false positives (triaged)
@@ -132,3 +136,4 @@ The board's own "+"/"−" labels follow our netlist, so the board labels and the
 | 2026-12-04 | Fix pass 1: E-02, E-05, E-10, E-12 fixed; E-03, E-04 improved; E-01 cut from 14 to 5; fab files regenerated; LM5177 pinout verified against TI; new E-15 (XT30 polarity, critical), E-16, E-17 |
 | 2026-12-04 | Routing pass 2: last 5 connections routed, E-01 fixed (0 unconnected); fab files regenerated; E-17 updated, E-18 added. Board outline unchanged. |
 | 2026-12-04 | Track clean-up: jagged autorouter tracks rebuilt as 0/45/90° routes (E-19); fab files regenerated |
+| 2026-12-04 | E-15 fixed: XT30 pin swap in schematic, connectors shifted 5 mm, neighbours moved and re-routed, solid zone connection on XT30 pins; ground returns measured (section 3) |
