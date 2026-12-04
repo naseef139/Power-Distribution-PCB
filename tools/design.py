@@ -59,12 +59,12 @@ LM51772 = k.custom_ic("manriix:LM51772", "U",
     width=27.94, footprint="manriix:Texas_RHA0040P_VQFN-40-1EP_6x6mm_P0.5mm_EP3.3x3.3mm_ThermalVias", datasheet=TI + "LM51772",
     desc="55V 4-switch buck-boost controller with I2C, VQFN-40 RHA")
 TPS16630 = k.custom_ic("manriix:TPS16630", "U",
-    [("1,2", "IN", P), ("5", "P_IN", P), ("6", "UVLO", P), ("7", "OVP", P), ("9", "dVdT", P), ("10", "ILIM", P),
-     ("11", "MODE", P), ("12", "SHDN", P), ("3,4", "NC (tied to IN)", P)],
-    [("17,18", "OUT", P), ("14", "FLT", P), ("16", "PGOOD", P), ("13", "IMON", P), ("8,25", "GND", P),
-     ("15,19,20,21,22,23,24", "NC", P)],
-    width=15.24, footprint="Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias", datasheet=TI + "TPS1663",
-    desc="60V 6A eFuse with adjustable OVP cut-off, VQFN-24 RGE")
+    [("1,2,3", "IN", P), ("6", "P_IN", P), ("7", "UVLO", P), ("8", "OVP", P), ("10", "dVdT", P), ("11", "ILIM", P),
+     ("12", "MODE", P), ("13", "SHDN", P), ("4,5", "NC (tied to IN)", P)],
+    [("18,19,20", "OUT", P), ("15", "FLT", P), ("16", "PGOOD", P), ("14", "IMON", P), ("9,21", "GND", P),
+     ("17", "NC", P)],
+    width=15.24, footprint="Package_SO:HTSSOP-20-1EP_4.4x6.5mm_P0.65mm_EP3.4x6.5mm_Mask2.96x2.96mm_ThermalVias", datasheet=TI + "TPS1663",
+    desc="60V 6A eFuse with adjustable OVP cut-off, HTSSOP-20 PWP (PWP0020T)")
 INA238 = k.custom_ic("manriix:INA238", "U",
     [("10", "IN+", P), ("9", "IN-", P), ("8", "VBUS", P), ("1", "A1", P), ("2", "A0", P)],
     [("6", "VS", P), ("4", "SDA", P), ("5", "SCL", P), ("3", "ALERT", P), ("7", "GND", P)],
@@ -468,10 +468,10 @@ def load_outputs():
         r1, r2, r3, uva, ova = divider(uv, ov)
         rilim = e96(18e3 / ilim)
         n = lambda t: "%s_%s" % (name, t)
-        s.part("manriix:TPS16630", "U%d" % (b + 1), "TPS16630RGER", x + 55, y + 35, {
-            "1": src, "2": src, "5": src, "6": n("UV"), "7": n("OV"), "9": n("DVDT"), "10": n("ILIM"), "11": "GND",
-            "12": en, "17": out, "18": out, "14": flt, "16": "NC", "13": "NC", "8": "GND", "25": "GND",
-            "3": src, "4": src, "15": "NC", "19": "NC", "20": "NC", "21": "NC", "22": "NC", "23": "NC", "24": "NC"},
+        s.part("manriix:TPS16630", "U%d" % (b + 1), "TPS16630PWPR", x + 55, y + 35, {
+            "1": src, "2": src, "3": src, "6": src, "7": n("UV"), "8": n("OV"), "10": n("DVDT"), "11": n("ILIM"), "12": "GND",
+            "13": en, "18": out, "19": out, "20": out, "15": flt, "16": "NC", "14": "NC", "9": "GND", "21": "GND",
+            "4": src, "5": src, "17": "NC"},
             ds=TI + "TPS1663")
         R(s, "R%d" % (b + 1), fmtk(r1) + " 1%", x, y, src, n("UV"))
         R(s, "R%d" % (b + 2), fmtk(r2) + " 1%", x + 12, y, n("UV"), n("OV"))
