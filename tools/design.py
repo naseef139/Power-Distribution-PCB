@@ -638,7 +638,7 @@ Input: 30 A logic trunk from the 24 V busbar (8S LiFePO4, 20-29.2 V). Motor curr
 Chain: M5 lugs -> TVS -> LM74700 reverse protection -> LM5069 hot-swap (32 A min limit, UV 19.2 V / OV 32 V) -> VBUS
 VBUS -> 2 x LM5177 19 V/8 A buck-boost (Jetsons) | LM5145 12 V/10 A (displays) + 12 V/12 A (sensors) | TPS54560B 5.1 V/5 A\nAUX1/AUX2: 2 x LM51772 programmable 5-24 V (I2C), plus one spare switched 24 V output
 Every load on a switchable TPS1663 eFuse; INA238 on every rail; MCU reports to Jetson-1 over USB.
-Board: 4 layers, 2 oz outer copper, 1.6 mm (JLCPCB assembly).""", 30, 255)
+Board: 6 layers, 2 oz outer copper, 1.6 mm (JLCPCB assembly).""", 30, 255)
 root.raw('(sheet_instances (path "/" (page "1")))')
 
 for s in sheets:
