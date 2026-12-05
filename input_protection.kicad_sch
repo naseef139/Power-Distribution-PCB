@@ -618,7 +618,7 @@
   (symbol "manriix:LM5069" (pin_names (offset 1.016)) (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 10.16 0) (effects (font (size 1.27 1.27))))
     (property "Value" "LM5069" (at 0 -10.16 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_SO:VSSOP-10_3x3mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "manriix:VSSOP-10_3x3mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "https://www.ti.com/lit/gpn/LM5069" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "9-80V hot-swap controller with power limiting (LM5069-2 = auto-retry)" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "LM5069_0_1"
@@ -1273,7 +1273,7 @@
   (symbol "manriix:INA238" (pin_names (offset 1.016)) (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
     (property "Value" "INA238" (at 0 -8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_SO:VSSOP-10_3x3mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "manriix:VSSOP-10_3x3mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "https://www.ti.com/lit/gpn/INA238" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "85V 16-bit I2C power monitor" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "INA238_0_1"
@@ -2484,7 +2484,7 @@
     (in_bom yes) (on_board yes) (dnp no) (uuid df143c34-2102-5fb3-9c67-299791ea42bc)
     (property "Reference" "U102" (at 252.54 64.92 0) (effects (font (size 1.27 1.27))))
     (property "Value" "LM5069MM-2" (at 252.54 75.08 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_SO:VSSOP-10_3x3mm_P0.5mm" (at 250.00 70.00 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "manriix:VSSOP-10_3x3mm_P0.5mm" (at 250.00 70.00 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "~" (at 250.00 70.00 0) (effects (font (size 1.27 1.27)) hide))
     (pin "2" (uuid cc1aea55-0fae-56be-bb4e-80232b655557))
     (pin "1" (uuid 09ecc3c0-0883-5b9c-b62d-7747951508dd))

@@ -21,7 +21,7 @@ P = "passive"
 LM5069 = k.custom_ic("manriix:LM5069", "U",
     [("2", "VIN", P), ("1", "SENSE", P), ("3", "UVLO", P), ("4", "OVLO", P), ("6", "TIMER", P), ("7", "PWR", P)],
     [("10", "GATE", P), ("9", "OUT", P), ("8", "PGD", P), None, None, ("5", "GND", P)],
-    width=17.78, footprint="Package_SO:VSSOP-10_3x3mm_P0.5mm", datasheet=TI + "LM5069",
+    width=17.78, footprint="manriix:VSSOP-10_3x3mm_P0.5mm", datasheet=TI + "LM5069",
     desc="9-80V hot-swap controller with power limiting (LM5069-2 = auto-retry)")
 LM5177 = k.custom_ic("manriix:LM5177", "U",
     [("3", "VIN", P), ("1", "BIAS", P), ("4", "EN/UVLO", P), ("12", "MODE", P), ("11", "SYNC", P),
@@ -68,7 +68,7 @@ TPS16630 = k.custom_ic("manriix:TPS16630", "U",
 INA238 = k.custom_ic("manriix:INA238", "U",
     [("10", "IN+", P), ("9", "IN-", P), ("8", "VBUS", P), ("1", "A1", P), ("2", "A0", P)],
     [("6", "VS", P), ("4", "SDA", P), ("5", "SCL", P), ("3", "ALERT", P), ("7", "GND", P)],
-    width=12.7, footprint="Package_SO:VSSOP-10_3x3mm_P0.5mm", datasheet=TI + "INA238", desc="85V 16-bit I2C power monitor")
+    width=12.7, footprint="manriix:VSSOP-10_3x3mm_P0.5mm", datasheet=TI + "INA238", desc="85V 16-bit I2C power monitor")
 USBLC6 = k.custom_ic("manriix:USBLC6-2SC6", "U", [("1,6", "IO1", P), ("3,4", "IO2", P)], [("5", "VBUS", P), ("2", "GND", P)],
     width=10.16, footprint="Package_TO_SOT_SMD:SOT-23-6", datasheet="https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
     desc="USB ESD protection, SOT-23-6")
