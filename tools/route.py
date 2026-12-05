@@ -22,7 +22,18 @@ zone("VBUS", pcbnew.In4_Cu, FULL, name="VBUS plane")
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 dsn = "/tmp/fr/board.dsn"; ses = "/tmp/fr/board.ses"
 assert pcbnew.ExportSpecctraDSN(b, dsn)
-print("DSN exported")
+import re as _re
+_s = open(dsn).read().replace('(type route)', '(type fix)')
+sys.path.insert(0, '/home/claude/gen'); import powerplan as _PPL
+_ko = []
+for _nm, _l, (_x0, _y0, _x1, _y1), _pr in _PPL.Z:
+    _m = 0.6
+    _ko.append('    (keepout "" (rect %s %d %d %d %d))' % ({'F': 'F.Cu', 'B': 'B.Cu'}[_l], round((OX + _x0 + _m) * 1000), round(-(OY + _y1 - _m) * 1000), round((OX + _x1 - _m) * 1000), round(-(OY + _y0 + _m) * 1000)))
+_i = _s.index('    (boundary')
+_s = _s[:_i] + '\n'.join(_ko) + '\n' + _s[_i:]
+_s = _re.sub(r'(\(via "[^"]+" [-\d.]+ [-\d.]+ \(net "?[^)"]+"?\))(?!\(type)', r'\1(type fix)', _s)
+open(dsn, 'w').write(_s)
+print("DSN exported, fixed", _s.count('(type fix)'))
 if "--export-only" in sys.argv: sys.exit()
 t = time.time()
 p = subprocess.run(["xvfb-run", "-a", "java", "-jar", "/tmp/fr/freerouting.jar", "-de", dsn, "-do", ses,

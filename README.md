@@ -41,7 +41,7 @@ Connections use net labels. Global labels (VBUS, VOUT_J1, EN_J1, PG_J1, +3V3 and
 | FAN | bottom | 12 V | 1 A | TPS16630 eFuse, ON at power-up, switched by tools/fan_control.py |
 
 ## Board
-`manriix-power.kicad_pcb`: 196 x 156 mm, 4 layers (F.Cu parts + power pours, In1 solid GND, In2 solid VBUS, B.Cu signals + GND), 1.6 mm, 2 oz outer / 1 oz inner, ENIG. All 343 parts are on the top side. It's placed and routed. Every output is an AMASS XT30 socket; pin 1 (+) is marked on the silkscreen.
+`manriix-power.kicad_pcb`: 196.1 x 156.1 mm, 6 layers (F.Cu, In1, In2, In3, In4, B.Cu), 1.6 mm, 2 oz outer / 1 oz inner, ENIG, **black solder mask / white silkscreen**, 11 M3 mounting holes. All 345 assembled parts are on the top side. It's placed and routed. Every output is an AMASS XT30 socket; pin 1 (+) is marked on the silkscreen.
 
 The layout is generated from the schematic by scripts (`tools/` folder): `build_pcb.py` (outline, floorplan, placement), `fanout.py` (GND/VBUS plane vias), `route.py` (DSN export for Freerouting), `post.py` (power pours, stitching vias, silkscreen, DRC). Re-run them after a schematic change, or edit the board by hand in KiCad.
 
@@ -54,7 +54,25 @@ The layout is generated from the schematic by scripts (`tools/` folder): `build_
 - Battery: M5 ring lugs bolted through J101 (+) / J102 (-), with a 7 mm VBAT+-only copper area around J101. Use an XT90 quick-disconnect and a 30 A fuse in the cable (guide section 8c).
 
 ## JLCPCB order files (`fab/`)
-- `manriix-power_gerbers_JLCPCB.zip`: Gerbers + drill files. Upload to JLCPCB and choose 4 layers, 1.6 mm, 2 oz outer / 1 oz inner, ENIG.
+- `manriix-power_gerbers_JLCPCB.zip`: Gerbers + drill files.
+
+**JLCPCB order checklist (confirmed settings):**
+
+| Option | Value |
+|---|---|
+| Layers / material | 6, FR-4 TG155 (auto-selected with 0.2 mm vias) |
+| Thickness | 1.6 mm |
+| **PCB colour** | **Black** solder mask, white silkscreen |
+| Surface finish | ENIG |
+| Copper | outer 2 oz, inner 1 oz |
+| Via covering | Epoxy Filled & Capped |
+| Min via hole | 0.2 mm / (0.3/0.35 mm) — adds 4-wire Kelvin test |
+| Electrical test | Flying probe, full |
+| Assembly | Standard PCBA, top side only, edge rails by JLCPCB |
+| Confirm Parts Placement | **Yes** (engineer checks every rotation / pin 1) |
+| Parts selection | By customer (uploaded BOM) |
+
+Black mask makes traces hard to inspect by eye; use the Gerber viewer and the 3D preview for checks.
 - `manriix-power_BOM_JLCPCB.csv`: assembly BOM (Comment, Designator, Footprint, LCSC Part #, MPN). JLCPCB matches the LCSC numbers when you upload it; confirm each match.
 - `manriix-power_CPL_JLCPCB.csv`: pick-and-place positions (mm from the bottom-left corner). Check the rotation preview in JLCPCB before paying.
 

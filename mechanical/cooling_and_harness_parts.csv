@@ -2,9 +2,9 @@ Item,Qty,Spec,Where it goes,Notes
 120 mm fan 12 V,1,"120 x 120 x 25 mm, 12 V DC, <= 0.5 A, 2-wire",On the fan bracket blowing down,"Plug into the FAN XT30 port (+ to pin 1); ball-bearing type lasts longer in a vibrating robot"
 Fan bracket,1,"fan_bracket_120mm (STEP / STL / DXF), 3 mm PETG print or 3 mm acrylic / 2 mm aluminium laser-cut",On 4 standoffs above the board,"223 x 160 mm: needs a >= 230 mm print bed, or laser-cut from the DXF"
 M3 x 20 mm hex standoff (male-female),4,"brass or aluminium, 5.5 mm AF",Through H1-H4 into the chassis standoffs; bracket on top,
-M3 x 6 mm screw,5,"pan head + M3 washer",Bracket to the 4 standoffs + board centre hole H5,
+M3 x 6 mm screw,11,"pan head + M3 nylon washer",Bracket to the 4 fan standoffs + holes H5-H11,
 M4 x 30 mm screw + nut (or fan screws),4,"self-tapping fan screws also fine",Fan to bracket,"Fan holes 105 mm apart, 4.4 mm in the bracket"
-M3 x 10 mm standoffs board-to-chassis (female-female),5,">= 10 mm (pins stick out under the board)",H1-H5 to the robot frame,"Nylon standoffs if the chassis must stay isolated from battery negative"
+M3 x 15 mm hex standoff board-to-chassis (female-female),11,"nylon PA66, 5.5 mm AF",H1-H11 to the robot frame (see chassis_mounting_drawing.pdf),"Nylon so the GND-plated holes never touch a metal chassis; 15 mm clears the 8 mm M5 lug nuts"
 M5 x 12 bolt,2,"A2 stainless or 8.8 zinc",J101 and J102,"Torque 2.0-2.5 N m"
 M5 flat washer + spring washer + nut,2 sets,"DIN 125 (10 mm OD) + DIN 127 + DIN 934",Under the board at J101 / J102,
 Ring lug M5 for 6 mm2,2,"tinned copper, crimp + heat-shrink",Battery cable ends at the board,
@@ -15,3 +15,5 @@ Main switch / E-stop,1,"DC-rated >= 40 A at 32 V",Between fuse and XT90,
 XT30 male plug with leads,10,"AMASS XT30 male, 1.5 mm2 (12 V) / 1.0 mm2 (5 V, 24 V, AUX, fan) silicone",One per output,
 Blade fuse box,3,"6-way ATO/ATC with negative bus bar",12V-A / 12V-B / 5V,"One fuse per device, ~1.5 x its running current"
 Inline blade fuse holder + 10 A fuse,2,"ATO, 1.5 mm2 leads",In each Jetson 19 V cable,
+Edge support rib,2,"4 x 15 mm plastic (printed PETG or nylon), bottom edge X 40-160 and top edge X 50-130",Under the board edges beside the XT30 rows,"No screw; takes plug insertion force (see drawing)"
+Insulating sheet (optional),1,"1 mm polycarbonate or fish paper, 30 x 50 mm",Chassis under J101/J102,"Only if the chassis under the battery lugs is metal and not cut out"

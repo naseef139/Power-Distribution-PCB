@@ -36,6 +36,9 @@ for t in list(b.GetTracks()):
     elif t.GetLayer() in items:
         s, e = t.GetStart(), t.GetEnd()
         items[t.GetLayer()].append([LineString([(s.x, s.y), (e.x, e.y)]).buffer(t.GetWidth() / 2), t.GetNetname(), "trk", t, True])
+import pwrobst
+for _g, _n, _l in pwrobst.rects(b):
+    if _l in items: items[_l].append([_g, _n, "pad", None, True])
 INNER = []
 for t in list(b.GetTracks()):
     if t.Type() != pcbnew.PCB_VIA_T and t.GetLayer() in (pcbnew.In2_Cu, pcbnew.In3_Cu):

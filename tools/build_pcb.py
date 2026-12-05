@@ -103,28 +103,11 @@ for i, ch in enumerate(BOT):        # XT30 rotated 180: mating face down, pin 2 
     x0 = 44 + i * 20; SLOT[ch] = (x0, 116, x0 + 20, H, (x0 + 10 + 2.5, H - 8.6, 180))
 COMMON_POS = {"J791": (W - 8.6, 27 - 2.5, 270), "J792": (W - 8.6, 84 - 2.5, 270), "J793": (W - 8.6, 135 - 2.5, 270)}
 A = {}   # anchors: ref -> (x, y, rot)
-A.update({"J101": (10, 16, 0), "J102": (10, 38, 0), "D101": (24, 8, 0), "C101": (32, 8, 0),
-          "Q101": (22, 22, 0), "U101": (22, 31, 0), "R101": (31, 23, 90), "R102": (36, 23, 90),
-          "Q102": (22, 50, 0), "D102": (38, 50, 90), "U102": (34, 34, 0),
-          "C105": (11, 71, 0), "C106": (26, 71, 0)})
+import powerplan as PPL                    # v4 power floorplan: tight hot loops, Kelvin shunts, pre-drawn power copper
+A.update(PPL.A)
+A.update({"R607": (178.5, 132.5, 0)})
 A.update({"J801": (5, 97, 270), "J802": (5, 140, 270), "U801": (26, 88, 0), "L801": (37, 88, 0),
           "U803": (21, 104, 0), "U804": (13, 124, 0), "U805": (24, 124, 0), "U806": (35, 124, 0)})
-for k, (dx, n) in enumerate([(0, 2), (50, 3)]):
-    b = 44 + dx
-    A.update({"J%d01" % n: (b + 25 - 2.5, 8.6, 0), "L%d01" % n: (b + 25, 34, 0),
-              "Q%d01" % n: (b + 7, 26, 90), "Q%d02" % n: (b + 7, 38, 90),
-              "Q%d03" % n: (b + 43, 26, 90), "Q%d04" % n: (b + 43, 38, 90),
-              "U%d01" % n: (b + 25, 56, 0), "R%d10" % n: (b + 14, 15, 0), "R%d11" % n: (b + 37, 15, 0)})
-for b, n in [(44, 9), (94, 95)]:
-    pre = "%d" % n if n == 95 else "90"
-    A.update({"L%s1" % pre: (b + 25, 88, 0), "U%s1" % pre: (b + 25, 105, 0),
-              "Q%s1" % pre: (b + 9, 82, 90), "Q%s2" % pre: (b + 9, 93, 90),
-              "Q%s3" % pre: (b + 41, 82, 90), "Q%s4" % pre: (b + 41, 93, 90)})
-A.update({"L401": (165, 24, 0), "Q401": (151, 17, 90), "Q402": (151, 29, 90), "U401": (163, 44, 0),
-          "R410": (176, 46, 90),
-          "L501": (165, 80, 0), "Q501": (151, 73, 90), "Q502": (151, 85, 90), "U501": (163, 100, 0),
-          "R510": (176, 102, 90),
-          "U601": (155, 128, 0), "L601": (168, 124, 0), "D602": (156, 120, 0), "R607": (176, 136, 90)})
 EF = {}  # channel -> eFuse U ref
 for ref, p in PARTS.items():
     if 'TPS16630' in p[1]:
@@ -179,6 +162,7 @@ def free(b, reg, gap=None):
         if x0 < o[2] + gap and x1 > o[0] - gap and y0 < o[3] + gap and y1 > o[1] - gap: return False
     return True
 for (x, y) in HOLES: occ.append((x - 3.6, y - 3.6, x + 3.6, y + 3.6))
+for r in PPL.KEEP: occ.append(r)
 for ref, (x, y, r) in A.items():
     put(ref, x, y, r); b = bbox(FP[ref]); occ.append(b)
 placed = dict((r, (x, y)) for r, (x, y, _) in A.items())

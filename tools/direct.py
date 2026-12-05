@@ -21,6 +21,9 @@ for t in b.GetTracks():
         holes.append((Point(t.GetPosition().x,t.GetPosition().y).buffer(t.GetDrillValue()/2),t.GetNetname()))
     elif t.GetLayer() in L:
         items[t.GetLayer()].append((LineString([(t.GetStart().x,t.GetStart().y),(t.GetEnd().x,t.GetEnd().y)]).buffer(t.GetWidth()/2),t.GetNetname()))
+import pwrobst
+for _g,_n,_l in pwrobst.rects(b):
+    if _l in items: items[_l].append((_g,_n))
 def ok(l,g,net):
     for gg,n in items[l]:
         if n!=net and gg.distance(g)<CLR: return False
