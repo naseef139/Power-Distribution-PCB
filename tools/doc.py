@@ -303,14 +303,14 @@ B(["Order: crimp the lugs, fit the heat-shrink, bolt the lugs on, check polarity
    "Keep the + and - wires side by side (twisted) all the way from the BMS to the board.",
    "First power-on: use a bench supply at 24 V with a 2 A limit before connecting the battery. Check that BUS_PG reads good and the input INA238 reads about 24 V.",
    "The full cooling and harness shopping list is in mechanical/cooling_and_harness_parts.csv.",
-   "In the robot, leave at least 10 mm under the board (the through-hole pins stick out 3.3 mm) and mount it on all five M3 holes (H1-H5)."])
+   "In the robot, mount it on all eleven M3 holes (H1-H11) with 15 mm nylon standoffs: the M5 lug nuts stick out 8 mm under the board. Full dimensions: mechanical/chassis_mounting_drawing.pdf."])
 
 H2("8d. Assembly, step by step")
 P("How everything goes together in the robot. The pictures come from the 3D models in mechanical/. Open manriix-power_3D.step, fan_bracket_assembly.step and the assembly_*.step files together in FreeCAD or Fusion 360; they share one coordinate system, so they line up. The grey plate stands in for the robot's chassis.")
 I("full_iso.png", "Finished assembly: battery cable on the M5 lugs (left), XT30 output cables (Jetsons top, 24 V / AUX bottom), 12V-A / 12V-B / 5V into three blade-fuse boxes (right), and the fan wired to the FAN port.", 170)
 T(["Step", "What to do", "Hardware"], [
-    ["1", "Fit five M3 x 10 mm standoffs to the chassis at the board's H1-H5 hole positions (drill template: the board outline DXF or the STEP).", "5 x M3 x 10 mm hex standoffs (nylon if the chassis must stay isolated), 5 x M3 screws under the chassis"],
-    ["2", "Lay the board on the standoffs and screw it down at the centre hole H5 only. H1-H4 get screwed in step 5 through the fan standoffs.", "1 x M3 x 6 mm screw (H5)"],
+    ["1", "Fit eleven M3 x 15 mm nylon standoffs to the chassis at H1-H11 and the two edge ribs (drill template: mechanical/chassis_mount_template.dxf).", "11 x M3 x 15 mm nylon hex standoffs, 11 x M3 screws under the chassis"],
+    ["2", "Lay the board on the standoffs and screw it down at H5-H11. H1-H4 get screwed in step 5 through the fan standoffs.", "7 x M3 x 6 mm screws + nylon washers (H5-H11)"],
     ["3", "Battery: crimp M5 ring lugs on the 6 mm2 red/black pair, fit heat-shrink, bolt them through J101 (+, red) and J102 (-, black), torque to 2.0-2.5 N m. Fit the XT90 (male on this cable). Check polarity with a meter before you plug in.", "2 x M5 x 12 bolts, washers, spring washers, nuts; XT90 pair"],
     ["4", "Outputs: plug the XT30 cables in. 12V-A, 12V-B and 5V go to their fuse boxes (one per voltage, with a GND bus bar); 19V-1 / 19V-2 go to the Jetsons through a 10 A inline fuse each; 24V-1 / 24V-2 and AUX-1 / AUX-2 go to their devices.", "10 x XT30 male plugs, 1.5 mm2 wire (12 V), 1.0 mm2 (5 V, 24 V, AUX), 3 x blade-fuse boxes"],
     ["5", "Fan: screw four M3 x 20 mm male-female standoffs down through H1-H4 into the 10 mm standoffs underneath (this also clamps the board), screw the bracket on top, then fix the 120 mm fan to the bracket so it blows down.", "4 x M3 x 20 mm male-female standoffs, 4 x M3 x 6 mm screws, 4 fan screws"],
@@ -335,7 +335,7 @@ T(["Electrical rule", "Violations"], [[k, str(v)] for k, v in ERC], [130, 40])
 T(["Chip", "Footprint", "Source"], [
     ["LM5177 (DCP0038A)", "manriix:TI_DCP0038A_HTSSOP-38-1EP...EP2.9x4.7mm_ThermalVias", "Built from TI land pattern: 38 x 0.3 x 1.5 mm pads, 5.8 mm row span, 2.9 x 4.7 mm thermal pad"],
     ["LM51772 (RHA0040P)", "manriix:Texas_RHA0040P_VQFN-40...EP3.3x3.3mm_ThermalVias", "KiCad RHA0040D outline with the 3.3 mm exposed pad from TI drawing 4226761"],
-    ["TPS16630 (RGE0024H)", "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias", "Official KiCad footprint, matches TI 2.7 mm land pattern"],
+    ["TPS16630 (PWP0020T)", "Package_SO:HTSSOP-20-1EP_4.4x6.5mm_P0.65mm_EP3.4x6.5mm_Mask2.96x2.96mm_ThermalVias", "Official KiCad footprint, matches TI PWP0020T (2.96 mm mask window); RGE version had no stock"],
     ["5 V regulator", "TPS54560B on Package_SO:Texas_R-PDSO-G8_EP2.95x4.9mm", "Official KiCad footprint (replaces LM76005)"],
     ["All 343 parts", "every symbol pin has a pad on its footprint", "scripted check, 0 errors"]], [36, 70, 64])
 T(["Open item", "Check", "Result"], [
