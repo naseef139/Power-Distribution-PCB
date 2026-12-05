@@ -9,7 +9,7 @@ ROOT = k.U()
 TI = "https://www.ti.com/lit/gpn/"
 FP = dict(
     r0603="Resistor_SMD:R_0603_1608Metric", r2512="Resistor_SMD:R_2512_6332Metric",
-    c0603="Capacitor_SMD:C_0603_1608Metric", c0805="Capacitor_SMD:C_0805_2012Metric",
+    c0603="Capacitor_SMD:C_0603_1608Metric", c0402="Capacitor_SMD:C_0402_1005Metric", c0805="Capacitor_SMD:C_0805_2012Metric",
     c1210="Capacitor_SMD:C_1210_3225Metric", cp10="Capacitor_SMD:CP_Elec_10x10.5",
     smc="Diode_SMD:D_SMC", smb="Diode_SMD:D_SMB", son="Package_TO_SOT_SMD:TDSON-8-1",
     d2pak="Package_TO_SOT_SMD:TO-263-2", m5="MountingHole:MountingHole_5.3mm_M5_Pad_Via",
@@ -228,6 +228,7 @@ def jetson(n, page, base):
     for i in range(4):
         C(s, "C%d" % (b + 7 + i), "4.7uF 100V X7R", 322 + 16 * i, 50, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 11), "100uF 63V alu", 390, 50, "VBUS", "GND", fp=FP["cp10"], pol=True)
+    C(s, "C%d" % (b + 20), "100nF 100V X7R (VIN)", 120, 60, "VBUS", "GND")  # E-06 local VIN bypass
     for i in range(4):
         C(s, "C%d" % (b + 12 + i), "10uF 50V X7R", 322 + 16 * i, 90, pre, "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 16), "220uF 35V polymer", 390, 90, pre, "GND", fp=FP["cp10"], pol=True)
@@ -288,6 +289,7 @@ def rail12(tag, title, fname, page, base, iout, rilim, loads):
     for i in range(4):
         C(s, "C%d" % (b + 8 + i), "4.7uF 100V X7R", 322 + 16 * i, 45, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 12), "100uF 63V alu", 390, 45, "VBUS", "GND", fp=FP["cp10"], pol=True)
+    C(s, "C%d" % (b + 20), "100nF 100V X7R (VIN)", 120, 55, "VBUS", "GND", fp=FP["c0402"] if b == 500 else FP["c0603"])  # E-06 local VIN bypass (0402 on U501: no 0603 room)
     for i in range(4):
         C(s, "C%d" % (b + 13 + i), "22uF 25V X7R", 322 + 16 * i, 85, pre, "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 17), "220uF 16V polymer", 390, 85, pre, "GND", fp=FP["cp10"], pol=True)
@@ -376,7 +378,7 @@ def aux_block(s, n, b, x0, y0, addr_net):
     C(s, "C%d" % (b + 5), "4.7uF 10V (VCC1)", x0, y0 + 56, L("VCC1"), "GND", fp=FP["c0805"])
     C(s, "C%d" % (b + 6), "22uF 10V (VCC2)", x0 + 14, y0 + 56, L("VCC2"), "GND", fp=FP["c1206"] if "c1206" in FP else FP["c0805"])
     R(s, "R%d" % (b + 5), "10k", x0 + 28, y0 + 56, pg, "+3V3")
-    C(s, "C%d" % (b + 7), "100nF 50V", x0 + 190, y0, L("HB1"), L("SW1"))
+    C(s, "C%d" % (b + 7), "100nF 50V", x0 + 190, y0, L("HB1"), L("SW1"), fp=FP["c0402"])  # E-03: 0402 to fit at the HB1/SW1 pins
     C(s, "C%d" % (b + 8), "100nF 50V", x0 + 204, y0, L("HB2"), L("SW2"))
     Q(s, "Q%d" % (b + 1), "BSC028N06LS3 60V LL", x0 + 190, y0 + 30, L("HO1"), "VBUS", L("SW1"))
     Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V LL", x0 + 190, y0 + 55, L("LO1"), L("SW1"), "GND")
@@ -392,6 +394,7 @@ def aux_block(s, n, b, x0, y0, addr_net):
     C(s, "C%d" % (b + 10), "4.7uF 100V X7R", x0 + 255, y0 + 62, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 11), "4.7uF 100V X7R", x0 + 268, y0 + 62, "VBUS", "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 12), "100uF 63V alu", x0 + 281, y0 + 62, "VBUS", "GND", fp=FP["cp10"], pol=True)
+    C(s, "C%d" % (b + 20), "100nF 100V X7R (VIN)", x0 + 100, y0, "VBUS", "GND")  # E-06 local VIN bypass
     for i in range(3):
         C(s, "C%d" % (b + 13 + i), "10uF 50V X7R", x0 + 310 + 13 * i, y0 + 35, L("ISP") if i < 2 else pre, "GND", fp=FP["c1210"])
     C(s, "C%d" % (b + 16), "100uF 35V polymer", x0 + 349, y0 + 35, pre, "GND", fp=FP["cp10"], pol=True)
