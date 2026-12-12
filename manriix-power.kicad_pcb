@@ -3365,7 +3365,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp d62ce3af-07a9-4cf7-a6a2-b88712cbe63b)
     )
-    (fp_text value "4.7k (prelim)" (at 0 1.43 90) (layer "F.Fab") hide
+    (fp_text value "10k (RCOMP)" (at 0 1.43 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp cc9e6251-45e8-4243-b5ee-e4abee6f753c)
     )
@@ -3416,7 +3416,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 6dd3a7fe-6490-45ab-a153-86b020ae803a)
     )
-    (fp_text value "47nF (prelim)" (at 0 1.43 90) (layer "F.Fab") hide
+    (fp_text value "18nF C0G (CCOMP)" (at 0 1.43 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 6cdd1657-05be-45fd-9ce0-a9b3acdbf686)
     )
@@ -3567,7 +3567,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 30c32be0-227c-4e5f-a6f7-c53708d09325)
     )
-    (fp_text value "1nF (prelim)" (at 0 1.43) (layer "F.Fab") hide
+    (fp_text value "150pF C0G (CPCOMP)" (at 0 1.43) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 10518083-b7c3-4237-b370-f0d3c2556031)
     )
@@ -9962,7 +9962,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 363c4f49-45f8-4c04-9329-cac96d902ae4)
     )
-    (fp_text value "47nF (prelim)" (at 0 1.43 90) (layer "F.Fab") hide
+    (fp_text value "18nF C0G (CCOMP)" (at 0 1.43 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp ab1e0e78-7a60-444f-8816-9fe9b77d88cd)
     )
@@ -10443,7 +10443,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp ba57b376-c06d-40ed-a0cc-87b64b36d8d8)
     )
-    (fp_text value "1nF (prelim)" (at 0 1.43) (layer "F.Fab") hide
+    (fp_text value "150pF C0G (CPCOMP)" (at 0 1.43) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 59bf1fe4-7540-4d36-b5d8-998752eb35dd)
     )
@@ -12212,7 +12212,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp a6487337-9345-4651-970a-2e28193d0ce8)
     )
-    (fp_text value "4.7k (prelim)" (at 0 1.43 90) (layer "F.Fab") hide
+    (fp_text value "10k (RCOMP)" (at 0 1.43 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 6e15571e-2916-4d5e-8f2d-9aa8b465b0ef)
     )

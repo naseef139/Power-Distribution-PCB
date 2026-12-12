@@ -208,9 +208,9 @@ def jetson(n, page, base):
     R(s, "R%d" % (b + 4), "113k 1%", 55, 85, L("SLOPE"), "GND")
     R(s, "R%d" % (b + 5), "16.2k 1%", 70, 85, L("CFG"), "GND")
     C(s, "C%d" % (b + 1), "47nF 25V C0G", 40, 110, L("SS"), "GND")
-    R(s, "R%d" % (b + 6), "4.7k (prelim)", 55, 110, L("COMP"), L("CZ"))
-    C(s, "C%d" % (b + 2), "47nF (prelim)", 70, 110, L("CZ"), "GND")
-    C(s, "C%d" % (b + 3), "1nF (prelim)", 85, 110, L("COMP"), "GND")
+    R(s, "R%d" % (b + 6), "10k (RCOMP)", 55, 110, L("COMP"), L("CZ"))
+    C(s, "C%d" % (b + 2), "18nF C0G (CCOMP)", 70, 110, L("CZ"), "GND")
+    C(s, "C%d" % (b + 3), "150pF C0G (CPCOMP)", 85, 110, L("COMP"), "GND")
     R(s, "R%d" % (b + 7), "84.5k 1%", 40, 135, pre, L("FB"))
     R(s, "R%d" % (b + 8), "4.70k 1%", 55, 135, L("FB"), "GND")
     C(s, "C%d" % (b + 4), "47uF 6.3V X5R", 70, 135, L("VCC"), "GND", fp=FP["c0805"])
@@ -251,7 +251,7 @@ MODE/SYNC/DTRK tied to VCC = forced PWM, no sync, full reference. BIAS from VOUT
 EN/UVLO: 100k / 9.31k -> on at 15.2 V; also EN_@ for MCU (open-drain pull-down = rail off, default on).
 SS: 47 nF x 1 V / 10 uA = 4.7 ms soft start.  nFLT -> PG_@ (10k to +3V3 on the telemetry rail).
 FETs: CSD18540Q5B 60 V logic-level (Qg 41 nC; VCC = 5 V gate drive), rated above the 53 V TVS clamp.  Output TVS SMBJ20A.
-PRELIMINARY: compensation (RCOMP/CCOMP/CHF) and the boot-diode arrangement must be finalised with TI's LM5177 design calculator.
+COMP (E-27): RCOMP 10k, CCOMP 18 nF, CPCOMP 150 pF (gm 600 uS, ACS x RCS = 30 mOhm): fc ~7 kHz, PM > 80 deg, GM >= 10 dB from 17 to 29.2 V (tools/calc/bode5177.py). Verify with a load step at bring-up.
 FOOTPRINT: U is the DCP (HTSSOP-38 with PowerPAD) - import TI's footprint before layout."""
 
 
