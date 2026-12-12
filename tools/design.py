@@ -157,7 +157,7 @@ def input_protection():
     R(s, "R105", "14.3k 1%", X[0] + 15, 130, "UV", "GND")
     R(s, "R106", "47.5k 1%", X[0] + 30, 130, "VRP", "OV")
     R(s, "R107", "4.02k 1%", X[0] + 45, 130, "OV", "GND")
-    C(s, "C104", "100nF 25V X7R", X[1] + 30, 130, "TMR", "GND")
+    C(s, "C104", "470nF 25V X7R", X[1] + 30, 130, "TMR", "GND")
     R(s, "R108", "15.0k 1%", X[1] + 45, 130, "PWR_SET", "GND")
     R(s, "R109", "100k", X[2] + 40, 130, "+3V3", "BUS_PG")
     s.part("Device:D_Schottky", "D102", "B560C 60V 5A", X[3] + 40, 130, {"1": "VBUS", "2": "GND"}, fp=FP["smc"])
@@ -174,7 +174,7 @@ D101 SMDJ33CA bidirectional TVS: 33 V standoff (> 29.2 V full charge); clamp ~53
 U101/Q101 LM74700-Q1 ideal diode = reverse-polarity + reverse-current block. EN tied to ANODE (always on). VCAP 100 nF >= 10 x Ciss(Q101). RDS(on) target 20-50 mV / I_nom (1.3-3.3 mOhm at 15 A).
 U102 LM5069-2 hot-swap (auto-retry): RSNS = R101||R102 = 1.5 mOhm. I_LIM = VCL/RSNS = 48.5/55/61.5 mV -> 32/37/41 A (min/typ/max). Circuit breaker 105 mV -> ~70 A.
  Power limit: RPWR = 1.3e5 x RSNS x (P_LIM - VDS x 1.18 mV / RSNS) = 195 x (100 - 23.0) = 15.0 k (P_LIM = 100 W; min VSNS 5 mV forces P_LIM >= 97 W at RSNS 1.5 mOhm).
- Start into ~700 uF bus: t ~ C V^2 / (2 P) = 3.0 ms. TIMER: C = 1.5 x t x 85 uA / 4 V = 96 nF -> 100 nF (fault time 4.7 ms).
+ Start into ~700 uF bus: t ~ C V^2 / (2 P) = 3.0 ms. TIMER (E-26): start-up into ~1.1 mF takes 3-8.5 ms (simulated, PLIM 75-100 W); C = 470 nF -> fault time 14.7 min / 22 typ ms (>= 1.5 x t_start).
  Q102 must survive 100 W for ~5 ms at 29 V (3.4 A): CHECK the SOA curve before ordering; D2PAK chosen for SOA. VGS rating > 12 V gate drive.
  UVLO/OVLO option B: R104 95.3k / R105 14.3k -> ON 21.2 V, OFF 19.2 V. R106 47.5k / R107 4.02k -> OFF 32.0 V, back ON 31.0 V.
 D102 freewheel Schottky clamps the bus when the FET opens under inductive load. BUS_PG (open drain) is pulled up to +3V3 and read by the I/O expander on page 9. VRP / HS_SNS also feed the input INA238 (Kelvin).
@@ -218,10 +218,10 @@ def jetson(n, page, base):
     # power stage (right)
     C(s, "C%d" % (b + 5), "100nF 50V X7R", 215, 45, L("HB1"), L("SW1"))
     C(s, "C%d" % (b + 6), "100nF 50V X7R", 215, 135, L("HB2"), L("SW2"))
-    Q(s, "Q%d" % (b + 1), "BSC028N06LS3 60V LL", 250, 55, L("HO1"), "VBUS", L("SW1"))
-    Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V LL", 250, 85, L("LO1"), L("SW1"), "GND")
-    Q(s, "Q%d" % (b + 3), "BSC028N06LS3 60V LL", 250, 125, L("LO2"), L("SW2"), "GND")
-    Q(s, "Q%d" % (b + 4), "BSC028N06LS3 60V LL", 250, 155, L("HO2"), pre, L("SW2"))
+    Q(s, "Q%d" % (b + 1), "CSD18540Q5B 60V LL", 250, 55, L("HO1"), "VBUS", L("SW1"))
+    Q(s, "Q%d" % (b + 2), "CSD18540Q5B 60V LL", 250, 85, L("LO1"), L("SW1"), "GND")
+    Q(s, "Q%d" % (b + 3), "CSD18540Q5B 60V LL", 250, 125, L("LO2"), L("SW2"), "GND")
+    Q(s, "Q%d" % (b + 4), "CSD18540Q5B 60V LL", 250, 155, L("HO2"), pre, L("SW2"))
     RS(s, "R%d" % (b + 10), "3m 1% 2512 (RCS)", 290, 70, L("SW1"), L("LA"), L("CSA"), L("CSB"))
     s.part("Device:L", "L%d" % (b + 1), "6.8uH Isat>=20A XAL1510-682", 290, 110, {"1": L("LA"), "2": L("SW2")},
            fp="Inductor_SMD:L_Coilcraft_XAL1510-682")
@@ -250,7 +250,7 @@ CFG 16.2k = DRSS on, hiccup short-circuit protection on, PSM 15 %, average curre
 MODE/SYNC/DTRK tied to VCC = forced PWM, no sync, full reference. BIAS from VOUT (VCC from 19 V instead of VIN, less loss).
 EN/UVLO: 100k / 9.31k -> on at 15.2 V; also EN_@ for MCU (open-drain pull-down = rail off, default on).
 SS: 47 nF x 1 V / 10 uA = 4.7 ms soft start.  nFLT -> PG_@ (10k to +3V3 on the telemetry rail).
-FETs: 60 V logic-level (VCC = 5 V gate drive), rated above the 53 V TVS clamp.  Output TVS SMBJ20A.
+FETs: CSD18540Q5B 60 V logic-level (Qg 41 nC; VCC = 5 V gate drive), rated above the 53 V TVS clamp.  Output TVS SMBJ20A.
 PRELIMINARY: compensation (RCOMP/CCOMP/CHF) and the boot-diode arrangement must be finalised with TI's LM5177 design calculator.
 FOOTPRINT: U is the DCP (HTSSOP-38 with PowerPAD) - import TI's footprint before layout."""
 
@@ -282,8 +282,8 @@ def rail12(tag, title, fname, page, base, iout, rilim, loads):
     C(s, "C%d" % (b + 6), "100nF 50V X7R", 215, 50, L("BST"), L("SW"))
     R(s, "R%d" % (b + 9), "%s 1%% (RILIM)" % rilim, 215, 120, L("ILIM"), L("SW"))
     C(s, "C%d" % (b + 7), "33pF C0G (CILIM)", 230, 120, L("ILIM"), "GND")
-    Q(s, "Q%d" % (b + 1), "BSC028N06LS3 60V", 250, 60, L("HO"), "VBUS", L("SW"))
-    Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V", 250, 100, L("LO"), L("SW"), "GND")
+    Q(s, "Q%d" % (b + 1), "CSD18540Q5B 60V", 250, 60, L("HO"), "VBUS", L("SW"))
+    Q(s, "Q%d" % (b + 2), "CSD18540Q5B 60V", 250, 100, L("LO"), L("SW"), "GND")
     s.part("Device:L", "L%d" % (b + 1), "6.8uH Isat>=20A XAL1510-682", 290, 80, {"1": L("SW"), "2": pre},
            fp="Inductor_SMD:L_Coilcraft_XAL1510-682")
     for i in range(4):
@@ -303,7 +303,7 @@ def rail12(tag, title, fname, page, base, iout, rilim, loads):
 NOTES_12 = """DESIGN NOTES - @T 12.0 V rail, LM5145 voltage-mode sync buck. VIN 19.2-29.2 V, 12.0 V / @I A. Loads: @LOADS
 fsw = 300 kHz: RT = 1e4 / fsw(kHz) = 33.3k -> 33.2k.  VOUT = 0.8 V x (1 + 33.2k/2.37k) = 12.01 V (TI design example 2 divider).
 L 6.8 uH (same part as the Jetson rails): ripple = (29.2-12) x 12 / (29.2 x 300k x 6.8u) = 3.5 A pp at max VIN. Isat >= 20 A.
-Current limit, RDS(on) sensing of Q2 (200 uA ILIM source, +4500 ppm/C tracks RDS(on)): RILIM = (I_LIM - dI/2) x RDS(on) / 200 uA, RDS(on) ~3 mOhm -> @R.
+Current limit, RDS(on) sensing of Q2 (200 uA ILIM source, +4500 ppm/C tracks RDS(on)): RILIM = (I_LIM - dI/2) x RDS(on) / 200 uA, CSD18540Q5B RDS(on) ~2.0 mOhm at 7.5 V -> @R (E-26).
  Hiccup after 128 cycles. RDS(on) spread makes this a +/-30 % limit: per-load eFuses (page 8) do the precise limiting. CILIM: RILIM x C ~ 6 ns.
 EN/UVLO: RUV1 = dV / 10 uA = 100k, RUV2 = 100k x 1.2 / (17 - 1.2) = 7.5k -> on 17.2 V, off ~16.2 V. EN_@T: MCU open-drain pull-down = rail off.
 SS: 12.5 nF per ms -> 68 nF = 5.4 ms.  SYNCIN tied to VCC = forced PWM; SYNCOUT unused.
@@ -380,10 +380,10 @@ def aux_block(s, n, b, x0, y0, addr_net):
     R(s, "R%d" % (b + 5), "10k", x0 + 28, y0 + 56, pg, "+3V3")
     C(s, "C%d" % (b + 7), "100nF 50V", x0 + 190, y0, L("HB1"), L("SW1"), fp=FP["c0402"])  # E-03: 0402 to fit at the HB1/SW1 pins
     C(s, "C%d" % (b + 8), "100nF 50V", x0 + 204, y0, L("HB2"), L("SW2"))
-    Q(s, "Q%d" % (b + 1), "BSC028N06LS3 60V LL", x0 + 190, y0 + 30, L("HO1"), "VBUS", L("SW1"))
-    Q(s, "Q%d" % (b + 2), "BSC028N06LS3 60V LL", x0 + 190, y0 + 55, L("LO1"), L("SW1"), "GND")
-    Q(s, "Q%d" % (b + 3), "BSC028N06LS3 60V LL", x0 + 225, y0 + 55, L("LO2"), L("SW2"), "GND")
-    Q(s, "Q%d" % (b + 4), "BSC028N06LS3 60V LL", x0 + 225, y0 + 30, L("HO2"), L("ISP"), L("SW2"))
+    Q(s, "Q%d" % (b + 1), "CSD18540Q5B 60V LL", x0 + 190, y0 + 30, L("HO1"), "VBUS", L("SW1"))
+    Q(s, "Q%d" % (b + 2), "CSD18540Q5B 60V LL", x0 + 190, y0 + 55, L("LO1"), L("SW1"), "GND")
+    Q(s, "Q%d" % (b + 3), "CSD18540Q5B 60V LL", x0 + 225, y0 + 55, L("LO2"), L("SW2"), "GND")
+    Q(s, "Q%d" % (b + 4), "CSD18540Q5B 60V LL", x0 + 225, y0 + 30, L("HO2"), L("ISP"), L("SW2"))
     RS(s, "R%d" % (b + 6), "4m 1% 2512 (RCS)", x0 + 255, y0 + 5, L("SW1"), L("LA"), L("CSAK"), L("CSBK"))
     R(s, "R%d" % (b + 7), "10R", x0 + 268, y0 + 5, L("CSAK"), L("CSA"))
     R(s, "R%d" % (b + 8), "10R", x0 + 281, y0 + 5, L("CSBK"), L("CSB"))
@@ -613,9 +613,9 @@ sheets = [
     input_protection(),
     jetson(1, "3", 200),
     jetson(2, "4", 300),
-    rail12("12VD", "12 V display rail (LM5145)", "rail_12v_display.kicad_sch", "5", 400, 10, "154R",
+    rail12("12VD", "12 V display rail (LM5145)", "rail_12v_display.kicad_sch", "5", 400, 10, "102R",
            "2 x ViewSonic VA3209 (4 A each)"),
-    rail12("12VS", "12 V sensor rail (LM5145)", "rail_12v_sensor.kicad_sch", "6", 500, 12, "182R",
+    rail12("12VS", "12 V sensor rail (LM5145)", "rail_12v_sensor.kicad_sch", "6", 500, 12, "121R",
            "ZED Link Quad 3 A, Unitree L1 2 A, USB3 hub 3 A, router 2 A, fans 1 A"),
     rail5(),
     load_outputs(),

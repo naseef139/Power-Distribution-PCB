@@ -1252,7 +1252,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 112906d7-4f38-49dc-a6f9-e83aef562b8d)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 713713da-f0d1-4cf8-a33e-971fa9b02ded)
     )
@@ -1926,7 +1926,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 46e886fc-8a6e-4807-9b11-215d06039cb0)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 44db6657-a7d6-450f-b781-ef6f7b00f1a2)
     )
@@ -2039,7 +2039,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp b7d373cb-0f60-478f-8f66-3e20ec70b1cf)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 8236b890-545a-40d0-aa51-2a75865f112e)
     )
@@ -2664,7 +2664,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 5af8871b-786a-4287-baf5-0462d4913e4c)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 0c9b491f-4fa6-463e-a27d-f87a31838fac)
     )
@@ -2828,7 +2828,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp bbc6dfa6-ed46-4f53-aac5-4c68e92fd916)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 7a5cff68-bb5a-48d1-a429-9e640abb13f5)
     )
@@ -3822,7 +3822,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp d3f08544-ae3f-4056-98a3-994393910fb7)
     )
-    (fp_text value "BSC028N06LS3 60V" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 1594355c-df52-45a5-8e2c-ff539999ce09)
     )
@@ -4480,7 +4480,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 34bff0dd-f28f-4713-8d3f-e0e4ad896b73)
     )
-    (fp_text value "BSC028N06LS3 60V" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 87980648-07a7-4f3f-b861-d57f74636dee)
     )
@@ -5726,7 +5726,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 34564358-af6a-4ce7-a8e0-2c68025939ba)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp a347bee1-3a28-40d3-8e00-0c6f0a198f65)
     )
@@ -6383,7 +6383,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 6c43103a-028a-49e5-a5c6-68e25e8d75f4)
     )
-    (fp_text value "154R 1% (RILIM)" (at 0 1.43) (layer "F.Fab") hide
+    (fp_text value "102R 1% (RILIM)" (at 0 1.43) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp dbd416c9-bb1e-41ce-a7be-6ced61b3dc0f)
     )
@@ -6727,7 +6727,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp ee408f5b-8f70-4b07-973a-cdb1b5ca0829)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 325618e6-f66e-4c66-8c50-4ac5285152fe)
     )
@@ -8062,7 +8062,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 5103614e-9fd5-46d1-baa1-800f37262a86)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp c5f0007d-48bf-4b92-8ad0-3e7e793788b1)
     )
@@ -8649,7 +8649,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 31ae7e3d-bf16-4241-9612-102461b73bd7)
     )
-    (fp_text value "BSC028N06LS3 60V" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 00e2287f-e98c-4a03-9659-0b5d71d8cb5b)
     )
@@ -9798,7 +9798,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp a650ba65-c736-4ed5-9eb3-24b8ab572805)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp baef742b-73d1-4d05-ba79-519090393a82)
     )
@@ -10180,7 +10180,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 44ff3f7e-5bbd-4233-bd98-82936794d40d)
     )
-    (fp_text value "100nF 25V X7R" (at 0 1.43) (layer "F.Fab") hide
+    (fp_text value "470nF 25V X7R" (at 0 1.43) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 846bcc4d-29fa-4035-af66-34e0c7f2c7aa)
     )
@@ -11385,7 +11385,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 2d827f24-95e0-4ef3-a7d5-75278457cdc5)
     )
-    (fp_text value "182R 1% (RILIM)" (at 0 1.43) (layer "F.Fab") hide
+    (fp_text value "121R 1% (RILIM)" (at 0 1.43) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp ebdb596e-d691-4fde-8369-a359c2f05f16)
     )
@@ -11844,7 +11844,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 8f75bc7b-b074-4208-927d-3f81dc02c60e)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 1c8b1fd4-a398-4a99-9e1f-c8a5904735b8)
     )
@@ -13597,7 +13597,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp ab9ccc8a-51d4-4331-8443-30f6d5eddbdf)
     )
-    (fp_text value "BSC028N06LS3 60V" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 8b034b09-45d9-48b4-b747-cada8f8ce8a3)
     )
@@ -14692,7 +14692,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp b0079e5c-752a-4997-ad46-cc1e47313fb9)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 -90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 8032ee11-963a-48c0-8140-acda3e92bd69)
     )
@@ -15762,7 +15762,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 501c5b0a-ff46-4ed7-9056-161bc9722e94)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 5ed00e55-6c3f-47aa-be54-a347a0eecfa6)
     )
@@ -15926,7 +15926,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp ef7e8638-ba99-490f-8c44-0ca4bf56d397)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 7f9f609a-293f-4e5d-abd5-45f21e6b7f92)
     )
@@ -19276,7 +19276,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 110cf61f-f013-4f44-894a-e65944054868)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 2a5149b0-a556-48ce-a189-90b7b447a130)
     )
@@ -19797,7 +19797,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 789b9285-999a-4b84-9704-ae86f4b20f8b)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp d1106d52-41e4-409b-8c95-ab690e8a1931)
     )
@@ -21363,7 +21363,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp ead840ad-a2e8-43d4-afa4-d8ffb37cdd03)
     )
-    (fp_text value "BSC028N06LS3 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
+    (fp_text value "CSD18540Q5B 60V LL" (at 0 3.5 90) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 4ba469fc-731f-452b-a560-acb82e995e65)
     )
