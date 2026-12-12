@@ -1,0 +1,56 @@
+[
+ {
+  "case": "Battery lug J101 -> Q101 (22 A)",
+  "net": "VBAT_IN",
+  "current_A": 22.0,
+  "drop_mV": 3.3879906644784796,
+  "resistance_mOhm": 0.15399957565811273,
+  "loss_W": 0.07453579461852655,
+  "solver_residual": 0.008757318275343012,
+  "peak_A_per_mm": {
+   "F.Cu": 3.840999971472366,
+   "In1.Cu": 0.650277334469347,
+   "In2.Cu": 0.46942382766852386,
+   "In3.Cu": 0.4035521178785041,
+   "In4.Cu": 0.42008639784099927,
+   "B.Cu": 1.8994904740979603
+  },
+  "png": "/home/claude/calc/cu_vbat.png"
+ },
+ {
+  "case": "Q101 drain -> shunts R101/R102 (22 A)",
+  "net": "VRP",
+  "current_A": 22.0,
+  "drop_mV": 2.1491584405728528,
+  "resistance_mOhm": 0.09768902002603876,
+  "loss_W": 0.047281485692602765,
+  "solver_residual": 1.4881655792934946e-13,
+  "peak_A_per_mm": {
+   "F.Cu": 2.5518186400348064,
+   "In1.Cu": 0,
+   "In2.Cu": 3.463484736983783e-14,
+   "In3.Cu": 0,
+   "In4.Cu": 0,
+   "B.Cu": 1.132395877144922
+  },
+  "png": "/home/claude/calc/cu_vrp.png"
+ },
+ {
+  "case": "Shunts -> hot-swap Q102 drain (22 A)",
+  "net": "HS_SNS",
+  "current_A": 22.0,
+  "drop_mV": 3.5452719414661438,
+  "resistance_mOhm": 0.16114872461209745,
+  "loss_W": 0.07799598271225516,
+  "solver_residual": 2.2385418482302787e-09,
+  "peak_A_per_mm": {
+   "F.Cu": 2.477608566941967,
+   "In1.Cu": 0,
+   "In2.Cu": 0,
+   "In3.Cu": 0,
+   "In4.Cu": 0,
+   "B.Cu": 1.3258764403692445
+  },
+  "png": "/home/claude/calc/cu_hssns.png"
+ }
+]

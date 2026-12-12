@@ -1,0 +1,56 @@
+[
+ {
+  "case": "12VS inductor -> shunt (12 A)",
+  "net": "VOUT_12VS_PRE",
+  "current_A": 12.0,
+  "drop_mV": 7.108478710816945,
+  "resistance_mOhm": 0.5923732259014121,
+  "loss_W": 0.08530174452980334,
+  "solver_residual": 6.529483964387585e-13,
+  "peak_A_per_mm": {
+   "F.Cu": 2.3780742855780903,
+   "In1.Cu": 0,
+   "In2.Cu": 0,
+   "In3.Cu": 0,
+   "In4.Cu": 0,
+   "B.Cu": 0
+  },
+  "png": "/home/claude/calc/cu_12vs_pre.png"
+ },
+ {
+  "case": "12VS shunt -> connector J792 (12 A)",
+  "net": "VOUT_12VS",
+  "current_A": 12.0,
+  "drop_mV": 10.344359979700167,
+  "resistance_mOhm": 0.8620299983083473,
+  "loss_W": 0.12413231975640202,
+  "solver_residual": 4.393802975425226e-13,
+  "peak_A_per_mm": {
+   "F.Cu": 7.473269978646796,
+   "In1.Cu": 1.4672998484374427,
+   "In2.Cu": 1.466837426084378,
+   "In3.Cu": 1.460706490533062,
+   "In4.Cu": 1.4662594637018307,
+   "B.Cu": 1.465642662251489
+  },
+  "png": "/home/claude/calc/cu_12vs.png"
+ },
+ {
+  "case": "12VD shunt -> connector J791 (10 A)",
+  "net": "VOUT_12VD",
+  "current_A": 10.0,
+  "drop_mV": 8.575285933206835,
+  "resistance_mOhm": 0.8575285933206834,
+  "loss_W": 0.08575285933206835,
+  "solver_residual": 8.569071980239013e-13,
+  "peak_A_per_mm": {
+   "F.Cu": 6.263276904560502,
+   "In1.Cu": 1.1966885791378827,
+   "In2.Cu": 1.196311440239086,
+   "In3.Cu": 1.196028611327222,
+   "In4.Cu": 1.1958400701055103,
+   "B.Cu": 1.195784153849006
+  },
+  "png": "/home/claude/calc/cu_12vd.png"
+ }
+]
